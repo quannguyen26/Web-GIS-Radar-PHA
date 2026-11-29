@@ -1,0 +1,147 @@
+import {
+  findActiveTemplate,
+  findTemplateById,
+} from "../services/bulletinTemplateService.js";
+import {
+  checkDraftFieldValues,
+  createDraft,
+  deleteMyDraft,
+  findMyDraft,
+  listMyDrafts,
+  toBulletinDTO,
+  updateMyDraft,
+} from "../services/bulletinService.js";
+
+const isPositiveInteger = (value) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0;
+};
+
+// POST /api/bulletins  body: { fieldValues }
+// Create a draft for the caller, with the active template of their
+// organization type. Organization and author come from the token.
+export const createBulletinDraft = async (req, res) => {
+  try {
+    const template = await findActiveTemplate(req.user.organizationType);
+    if (!template) {
+      return res
+        .status(404)
+        .json({ message: "Chưa có mẫu bản tin cho loại đơn vị của bạn" });
+    }
+
+    // Created on the first autosave, so it must have content
+    // (a mis-click on "Tạo bản tin" creates nothing)
+    const fieldValues = req.body?.fieldValues;
+    const error = checkDraftFieldValues(template.fields, fieldValues);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+    if (Object.keys(fieldValues).length === 0) {
+      return res
+        .status(400)
+        .json({ message: "Bản nháp phải có ít nhất một trường" });
+    }
+
+    const draft = await createDraft({
+      templateId: template.id,
+      organizationId: req.user.organizationId,
+      authorId: req.user.id,
+      fieldValues,
+    });
+    return res.status(201).json(toBulletinDTO(draft));
+  } catch (error) {
+    console.error("Lỗi khi gọi createBulletinDraft", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// GET /api/bulletins/drafts  The caller's own drafts
+export const listBulletinDrafts = async (req, res) => {
+  try {
+    const drafts = await listMyDrafts(req.user.id);
+    return res.status(200).json(drafts.map(toBulletinDTO));
+  } catch (error) {
+    console.error("Lỗi khi gọi listBulletinDrafts", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// GET /api/bulletins/:id  One of the caller's own drafts
+// Someone else's draft gets 404 (not 403), so its existence is not revealed
+export const getBulletinDraft = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ message: "id không hợp lệ" });
+    }
+
+    const draft = await findMyDraft(Number(id), req.user.id);
+    if (!draft) {
+      return res.status(404).json({ message: "Không tìm thấy bản nháp" });
+    }
+    return res.status(200).json(toBulletinDTO(draft));
+  } catch (error) {
+    console.error("Lỗi khi gọi getBulletinDraft", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// PATCH /api/bulletins/:id  body: { fieldValues }
+// Replace the content of one of the caller's own drafts, checked against
+// the template the draft was created with (not the current one).
+export const updateBulletinDraft = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ message: "id không hợp lệ" });
+    }
+    const fieldValues = req.body?.fieldValues;
+    if (fieldValues === undefined) {
+      return res
+        .status(400)
+        .json({ message: "Thiếu nội dung bản tin (fieldValues)" });
+    }
+
+    const draft = await findMyDraft(Number(id), req.user.id);
+    if (!draft) {
+      return res.status(404).json({ message: "Không tìm thấy bản nháp" });
+    }
+
+    // template_id is a foreign key, so the template always exists
+    const template = await findTemplateById(draft.template_id);
+    const error = checkDraftFieldValues(template.fields, fieldValues);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const updated = await updateMyDraft(Number(id), req.user.id, fieldValues);
+    // null if the draft was published or removed in the meantime
+    if (!updated) {
+      return res.status(404).json({ message: "Không tìm thấy bản nháp" });
+    }
+    return res.status(200).json(toBulletinDTO(updated));
+  } catch (error) {
+    console.error("Lỗi khi gọi updateBulletinDraft", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// DELETE /api/bulletins/:id  Delete one of the caller's own drafts
+// Someone else's draft, or a published bulletin, gets 404 (nothing deleted)
+export const deleteBulletinDraft = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ message: "id không hợp lệ" });
+    }
+
+    const deleted = await deleteMyDraft(Number(id), req.user.id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Không tìm thấy bản nháp" });
+    }
+    return res.status(200).json({ message: "Đã xóa bản nháp" });
+  } catch (error) {
+    console.error("Lỗi khi gọi deleteBulletinDraft", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};

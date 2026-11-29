@@ -34,7 +34,7 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 | Số bản tin {1} | Đếm chung cả đơn vị, reset 1/1 hằng năm, cấp lúc ban hành; Admin đơn vị đặt số khởi đầu |
 | Nội dung | Một đoạn, một ảnh; {9} có thể gồm nhiều tỉnh |
 | Thời gian | Định dạng 24h. Giờ ảnh: phút tròn chục. Giờ phát tin: phút theo bước 5 (00, 05, 10, …, 55); tự điền mốc 5 phút kế tiếp, người soạn sửa được, nhưng vẫn phải theo bước 5 và sau giờ ảnh (đổi ngày 18/11/2026, trước đó là tròn chục) |
-| Bản nháp | Người soạn xóa được bản nháp của mình (có hộp xác nhận) |
+| Bản nháp | Chỉ tạo khi người soạn nhập trường đầu tiên (lần tự lưu đầu); bấm "Tạo bản tin" rồi thoát ra thì không tạo gì, server không nhận bản nháp rỗng (chốt 29/11/2026). Người soạn xóa được bản nháp của mình (có hộp xác nhận) |
 | Tên file | `<mã 4 ký tự>_<DONG hoặc MLDR>_<yyyymmdd>_<hh>h<mm>`, ngày 8 ký tự; phút `<mm>` theo bước 5 như giờ phát tin |
 | Hướng di chuyển {12} | 16 hướng chính của hoa gió khí tượng, chọn trên vòng tròn la bàn; chọn hướng vùng mây đi tới (đổi từ 32 hướng, 25/11/2026) |
 | Lựa chọn có sẵn ({5}, {20}, {23}) | Chọn hoặc gõ tay; câu gõ tay không lưu lại thành lựa chọn |
@@ -162,7 +162,7 @@ Lấy từ chú giải của file mẫu, đã sửa chính tả. Người soạn
 1. Mục **Bản tin** trên Sidebar (hiện đã có nút nhưng chưa hoạt động) mở danh sách bản tin, có lọc theo đơn vị, loại, ngày, người soạn.
 2. **Tạo bản tin**: hệ thống chọn mẫu theo loại đơn vị của người dùng.
 3. Màn hình soạn hai cột: form bên trái, bản xem trước giống văn bản thật bên phải.
-4. Bản nháp tự lưu lên server; nội dung đang soạn cũng được giữ tạm trên trình duyệt phòng khi mất mạng.
+4. Bấm "Tạo bản tin" chỉ mở form trống. Bản nháp được tạo trên server ở lần tự lưu đầu tiên, khi đã có ít nhất một trường; sau đó tự lưu tiếp. Nội dung đang soạn cũng được giữ tạm trên trình duyệt phòng khi mất mạng.
 5. **Ban hành**: kiểm tra ràng buộc, cấp số, chốt giờ phát, sinh docx và pdf, lưu trữ, gửi mail.
 6. **Xem bản tin** (bấm số bản tin trong danh sách): nội dung như văn bản thật, thông tin, lịch sử phiên bản; nút hiện theo quyền. Khách và mobile cũng dùng màn này (chỉ đọc).
 7. Sau ban hành: tải docx/pdf, người soạn hoặc Admin đơn vị được **sửa và gửi lại** (giữ số, tạo phiên bản mới ghi tên người sửa, tiêu đề mail thêm "(gửi lại)").
