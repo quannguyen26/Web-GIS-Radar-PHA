@@ -4,6 +4,7 @@ import DashBoard from "./pages/DashBoard";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import AdminUsers from "./pages/AdminUsers";
+import Bulletins from "./pages/Bulletins";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ContentPanel from "./components/layout/ContentPanel";
 import { ADMIN_ROLES } from "./lib/config/navItems";
@@ -21,6 +22,9 @@ function App() {
 
             {/* Full pages drawn over the map area */}
             <Route element={<ContentPanel />}>
+              {/* Bulletins: open to guests too (published ones are public) */}
+              <Route path="bulletins" element={<Bulletins />} />
+
               {/* Admin area: every nested route requires an admin role */}
               <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
                 <Route path="admin/users" element={<AdminUsers />} />

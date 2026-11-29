@@ -45,7 +45,8 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 | Mẫu | Cố định, nhưng thêm/sửa trường không phải viết lại giao diện |
 | Khách (chưa đăng nhập) | Xem được nội dung bản tin đã ban hành trên web, chỉ đọc; không tải được docx/pdf, không thấy ảnh chữ ký; không xem được bản nháp |
 | Tải docx/pdf | Chỉ người đã đăng nhập (file có ảnh chữ ký thật) |
-| Giao diện mobile | Tạm thời chỉ xem danh sách và nội dung bản tin đã ban hành. Soạn, ban hành, sửa và gửi lại chỉ có trên desktop |
+| Giao diện mobile, máy tính bảng | Màn hình hẹp hơn 1024 px (điện thoại, máy tính bảng) tạm thời chỉ xem danh sách và nội dung bản tin đã ban hành; không có Tạo bản tin và Bản nháp của tôi. Soạn, ban hành, sửa và gửi lại chỉ trên màn từ 1024 px trở lên (đổi ngày 29/11/2026, trước đó chỉ nói mobile) |
+| Bố cục trang Bản tin | Dùng chung Sidebar và Header của app, không làm khung riêng như bản thiết kế. Ở trang Bản tin, Sidebar ẩn mục Tùy chọn; Header thay ô tìm kiếm bằng đường dẫn "Công cụ / Bản tin" và hiện họ tên, "chức danh · đơn vị" cạnh ô chữ tắt. Danh sách có 2 tab "Đã ban hành" và "Bản nháp của tôi (n)" như thiết kế (chốt 29/11/2026) |
 | Thông tin công khai | API công khai chỉ trả về tên người soạn và đơn vị, không trả về email, số điện thoại hay thông tin tài khoản khác |
 | Server production | Ubuntu 24.04 LTS |
 
@@ -194,6 +195,8 @@ Lấy từ chú giải của file mẫu, đã sửa chính tả. Người soạn
 ## 7. Dữ liệu
 
 Chưa có migration; mọi thay đổi sẽ gửi dưới dạng SQL để duyệt và chỉ chạy trên DB local.
+
+Các cột giờ kiểu `timestamp` (không múi giờ) lưu giờ UTC; backend đọc ra là giờ UTC, trình duyệt tự đổi sang giờ Việt Nam (chốt 29/11/2026).
 
 **Bổ sung bảng hiện có**
 
