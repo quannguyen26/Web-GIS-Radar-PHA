@@ -270,7 +270,8 @@ export const signIn = async (req, res) => {
     await poolApp.query(insertQuery, [
       user.id,
       refreshToken,
-      new Date(Date.now() + REFRESH_TOKEN_TTL),
+      // ISO string in UTC, so the column holds UTC like every other timestamp
+      new Date(Date.now() + REFRESH_TOKEN_TTL).toISOString(),
     ]);
 
     // Only real sign-ins count; token refreshes do not update last_login
