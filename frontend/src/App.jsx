@@ -5,9 +5,10 @@ import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import AdminUsers from "./pages/AdminUsers";
 import Bulletins from "./pages/Bulletins";
+import BulletinCompose from "./pages/BulletinCompose";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ContentPanel from "./components/layout/ContentPanel";
-import { ADMIN_ROLES } from "./lib/config/navItems";
+import { ADMIN_ROLES, AUTHOR_ROLES } from "./lib/config/navItems";
 
 function App() {
   return (
@@ -24,6 +25,11 @@ function App() {
             <Route element={<ContentPanel />}>
               {/* Bulletins: open to guests too (published ones are public) */}
               <Route path="bulletins" element={<Bulletins />} />
+
+              {/* Composing: authors only (ADMIN, USER) */}
+              <Route element={<ProtectedRoute allowedRoles={AUTHOR_ROLES} />}>
+                <Route path="bulletins/new" element={<BulletinCompose />} />
+              </Route>
 
               {/* Admin area: every nested route requires an admin role */}
               <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>

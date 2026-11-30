@@ -1,6 +1,6 @@
 # Bàn giao phiên làm việc — chức năng Bản tin
 
-Cập nhật: 27/11/2026. Dùng để tiếp tục công việc ở phiên mới, ở bất kỳ máy nào.
+Cập nhật: 30/11/2026. Dùng để tiếp tục công việc ở phiên mới, ở bất kỳ máy nào.
 
 ## 0. Cách dùng file này (đọc trước)
 
@@ -13,16 +13,30 @@ Cập nhật: 27/11/2026. Dùng để tiếp tục công việc ở phiên mới
 
 ## 1. Đang ở đâu
 
-- Tiến độ (27/11): **21/68 bước**. Xong giai đoạn 0 và giai đoạn 1 (phân quyền, quản lý người dùng; kiểm thử 49/49 ca trong `docs/Kiem-thu-phan-quyen.md`). Giai đoạn 2 đã xong 2.1–2.4. Chi tiết từng bước (commit, cách thử) ở cột Ghi chú của tab Lộ trình.
+- Tiến độ (30/11): **23/68 bước**. Xong giai đoạn 0 và giai đoạn 1 (phân quyền, quản lý người dùng; kiểm thử 49/49 ca trong `docs/Kiem-thu-phan-quyen.md`). Giai đoạn 2 đã xong 2.1–2.6, **đang làm 2.7**. Chi tiết từng bước (commit, cách thử) ở cột Ghi chú của tab Lộ trình.
 - Giai đoạn 2 đã có:
   - 2.1: 16 hướng và câu có sẵn, ghi trong đặc tả.
   - 2.2: bản mô tả trường `backend/templates/radar-station/fields.json` (19 trường phủ {1}–{28}).
   - 2.3: SQL `003_bulletin_templates_and_drafts.sql` (bảng `bulletin_templates`, `bulletins` chỉ có cột nháp), script `backend/scripts/load-template.mjs` nạp `fields.json` vào DB.
   - 2.4: API `GET /api/bulletin-templates/current` (ADMIN, USER; theo `organizationType` trong token).
+  - 2.5: API bản nháp: `POST /api/bulletins` (chỉ tạo khi `fieldValues` có ít nhất một trường), `GET /drafts`, `GET/PATCH/DELETE /:id`; chỉ nháp của mình, của người khác trả 404; ADMIN và USER. Kèm sửa lỗi: pool DB ứng dụng đọc cột `timestamp` là giờ UTC (trước lệch 7 giờ).
+  - 2.6: trang `/bulletins` trong `ContentPanel` (bản đồ vẫn giữ), dùng Sidebar và Header chung; 2 tab "Đã ban hành" / "Bản nháp của tôi (n)", bảng nháp có nút xóa.
+  - 2.7 (đang làm, commit tạm "wip"): form soạn tự sinh từ bản mô tả trường. Đã có mảnh 1–9:
+    - Route `/bulletins/new` (chỉ ADMIN, USER) → `pages/BulletinCompose.jsx` (đang là trang tạm, chỉ có tiêu đề); nút "Tạo bản tin" mở trang này.
+    - `lib/config/bulletinFormLayout.js`: chia trường vào 5 phần như thiết kế; trường chưa xếp vào phần "Khác".
+    - `lib/bulletinForm.js`: `groupFieldsIntoSections`, `isEmpty`, `describeRange`, kiểm tra số / chọn nhiều / giờ (bước phút), luật `lessOrEqual` / `subsetOf` / `after`, và hàm chung `validateField(field, values)`.
+    - `components/bulletin/FieldShell.jsx`: khung chung của một ô (nhãn, phần nhập, lỗi).
+    - Cách lưu giá trị đã chốt: số là `number`; chọn nhiều là mảng; giờ phát tin `"HH:mm"`; giờ ảnh `"YYYY-MM-DDTHH:mm"`. Giờ phát tin được so với giờ ảnh bằng cách ghép ngày hôm nay.
+    - Lựa chọn đã chốt (đề xuất của Claude, chủ dự án duyệt kế hoạch): "chọn một" dùng chung kiểu nút bấm + "Nhập khác" cho cả tiêu đề, nhận định, hiện tượng; bỏ một tỉnh có mưa dông thì tự bỏ tỉnh đó khỏi "Tỉnh có Zmax"; giờ quan trắc hiện ô chỉ đọc "Tự lấy theo giờ ảnh"; họ tên và chữ ký là 2 ô chỉ đọc. Hướng {12} (bước 2.8), xã/phường {21}/{22} (2.9), ảnh {28} (giai đoạn 3): chỉ để ô "làm ở bước sau". Bước này chưa lưu lên server (tự lưu là 2.11). 4 nút đầu trang (Xóa nháp, Lưu nháp, Xem thử PDF, Ban hành) để mờ.
 - File SQL trong `backend/sql/`: `000` (tạo DB trống, đã đồng bộ tới 003), `001`, `002`, `003`. Mỗi thay đổi bảng phải có file số mới **và** thêm vào `000`.
 - Cách làm (đã ghi vào `CLAUDE.md` ngày 26/11): mỗi đoạn code hoặc SQL nhỏ (5–20 dòng), giải thích từng dòng, chủ dự án duyệt rồi mới ghi vào file hoặc chạy.
 - Chưa cài gói nào.
-- Bước kế tiếp: **2.5**, API bản nháp (tạo, sửa, xem, danh sách nháp của mình). Xem ô "Bước tiếp theo" trên tab Lộ trình trước khi làm.
+- Bước kế tiếp: **tiếp 2.7 từ mảnh 10**:
+  - mảnh 10: `components/bulletin/fieldStyles.js`, gồm class ô nhập `inputClass(hasError)` (cao 44 px, bo 10 px, viền đỏ khi lỗi) và `readOnlyBoxClass` (viền nét đứt). Đã trình bày nhưng chưa duyệt;
+  - sau đó lần lượt: các ô `NumberField` (nhãn tự ghép "từ 30 đến 65" bằng `describeRange`), chữ, chọn một, chọn nhiều, giờ, ô chỉ đọc, ô chờ bước sau; `BulletinField` (chọn ô theo `type`); ghép vào `BulletinCompose` (tải mẫu qua `lib/api.js`, giữ `values`, hai cột, màn < 1024 px chỉ hiện "Soạn bản tin trên máy tính");
+  - cuối cùng: lint, build, thử trên trình duyệt ở 1280 px và dưới 1024 px.
+  - Thử "đổi Zmax thì form đổi": ở máy cơ quan (DB production) chỉ sửa tạm dữ liệu mẫu trong trình duyệt, không nạp lại DB; ở máy nhà sửa `fields.json` rồi nạp lại vào DB dev.
+  - Xong thì đánh dấu dòng 2.7 "Xong" trên tab Lộ trình.
 
 ## 2. Tài liệu đã có
 
@@ -98,7 +112,9 @@ Chủ dự án cho biết các bảng này chưa hoàn thiện, cần bổ sung.
 1. Cho phép cài gói (sẽ nêu tên từng gói trước khi cài).
 2. Chuẩn bị: file docx mẫu bản sạch không có chú giải, LibreOffice trên máy dev (cả 2 máy), ảnh chữ ký mẫu, Gmail của trạm kèm mật khẩu ứng dụng và danh sách người nhận.
 3. **Máy kia, sau khi `git pull`:** chạy các file SQL máy đó chưa có, theo thứ tự (`002`, `003`), vào `webgis_app`. Sau `003`, từ thư mục `backend` chạy `node scripts/load-template.mjs templates/radar-station/fields.json`; đúng thì in `Loaded RADAR_STATION_STORM v1 (id 1, 19 fields)`. Nếu DB là production thì chủ dự án tự chạy, sao lưu trước.
-4. Đã rõ (27/11), đã ghi vào `CLAUDE.md`: **máy nhà** dùng DB dev (Claude được chạy SQL); **máy cơ quan** trỏ vào DB production (chủ dự án tự chạy SQL, sao lưu trước, chỉ trong `webgis_app`). Hiện DB dev đã chạy 001, 002, 003 và đã nạp mẫu; DB production đã chạy 001, còn 002 chưa rõ đã chạy chưa, cần kiểm tra.
+4. Đã rõ (27/11), đã ghi vào `CLAUDE.md`: **máy nhà** dùng DB dev (Claude được chạy SQL); **máy cơ quan** trỏ vào DB production (chủ dự án tự chạy SQL, sao lưu trước, chỉ trong `webgis_app`). Hiện DB dev đã chạy 001, 002, 003 và đã nạp mẫu; DB production (29/11) đã chạy 001–003 và nạp mẫu RADAR_STATION_STORM v1 (19 trường); production chưa có tài khoản SYSTEM_ADMIN.
+   - Không có SQL mới từ 29/11 đến 30/11 (bước 2.5–2.7 không đổi cấu trúc bảng).
+   - Bản nháp id 4 của `test_user_rdpd` trên production là bản thử chủ dự án muốn giữ, không xóa.
 5. Trong Project claude.ai: thêm thư mục `docs` vào nguồn GitHub, đổi nhánh đồng bộ sang `feature/ban-tin`, rồi xóa 2 bản cũ `claude/Dac-ta-chuc-nang-ban-tin.md` và `claude/Ban-giao-phien-lam-viec.md`.
 6. Muốn thử ca 404 của API mẫu (bước 2.4): cần một tài khoản thử thuộc SOLA, ghi mật khẩu vào `backend/test-accounts.local`.
 

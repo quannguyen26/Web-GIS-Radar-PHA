@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
@@ -111,16 +112,14 @@ const Bulletins = () => {
 
         {isAuthor && (
           <>
-            {/* Composing is desktop only (1024px and up); form in step 2.7 */}
-            <button
-              type="button"
-              disabled
-              title="Form soạn làm ở bước 2.7"
-              className="hidden min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4.5 text-[13px] font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex"
+            {/* Composing is desktop only (1024px and up) */}
+            <Link
+              to="/bulletins/new"
+              className="hidden min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4.5 text-[13px] font-bold text-white hover:bg-indigo-700 lg:inline-flex"
             >
               <Plus size={16} strokeWidth={2.5} />
               <span>Tạo bản tin</span>
-            </button>
+            </Link>
             <p className="text-xs text-slate-500 lg:hidden dark:text-slate-400">
               Soạn bản tin trên máy tính.
             </p>
