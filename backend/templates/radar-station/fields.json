@@ -2,7 +2,7 @@
   "templateCode": "RADAR_STATION_STORM",
   "name": "Bản tin cảnh báo mưa dông - Trạm ra đa",
   "organizationType": "RADAR_STATION",
-  "version": 1,
+  "version": 2,
   "fields": [
     {
       "placeholder": 1,
@@ -81,7 +81,8 @@
       "required": true,
       "integer": true,
       "min": 30,
-      "max": 65
+      "max": 65,
+      "spinStart": 40
     },
     {
       "placeholder": 11,
@@ -134,11 +135,12 @@
       "integer": true,
       "min": 5,
       "max": 50,
+      "spinStart": 25,
       "rules": [
         {
-          "check": "lessOrEqual",
+          "check": "lessThan",
           "field": "speedMax",
-          "message": "Tốc độ nhỏ nhất không được lớn hơn tốc độ lớn nhất"
+          "message": "Tốc độ nhỏ nhất phải nhỏ hơn tốc độ lớn nhất"
         }
       ]
     },
@@ -150,7 +152,8 @@
       "required": true,
       "integer": true,
       "min": 5,
-      "max": 50
+      "max": 50,
+      "spinStart": 30
     },
     {
       "placeholders": { "hour": 15, "minute": 16, "day": 17, "month": 18, "year": 19 },
@@ -217,7 +220,9 @@
         {
           "check": "after",
           "field": "imageTime",
-          "message": "Giờ phát tin phải sau giờ ảnh"
+          "maxMinutes": 30,
+          "message": "Giờ phát tin phải sau giờ ảnh",
+          "maxMessage": "Giờ phát tin không được sau giờ ảnh quá 30 phút"
         }
       ]
     },

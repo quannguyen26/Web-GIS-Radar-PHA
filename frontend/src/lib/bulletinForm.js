@@ -85,22 +85,48 @@ const checkTime = (field, value) => {
   return null;
 };
 
-// Today in the browser's time zone, as "YYYY-MM-DD"
-const todayString = () => {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const MINUTES_PER_DAY = 24 * 60;
+
+// Minutes since midnight of the "HH:mm" at the end of a time/datetime value
+const minutesOf = (value) => {
+  const [hour, minute] = value.slice(-5).split(":").map(Number);
+  return hour * 60 + minute;
 };
 
-// A time ("HH:mm", taken as today) or datetime value as "YYYY-MM-DDTHH:mm"
-const toDatetime = (value) =>
-  value.includes("T") ? value : `${todayString()}T${value}`;
+// Places an issue time ("HH:mm") after an image time ("YYYY-MM-DDTHH:mm"):
+// on the image's day, or the next day when it is not later (23:50 -> 00:10).
+// Returns the issue day (Date) and the gap in minutes.
+export const placeAfter = (time, imageDatetime) => {
+  const sameDayGap = minutesOf(time) - minutesOf(imageDatetime);
+  const isNextDay = sameDayGap <= 0;
+  const day = new Date(`${imageDatetime.slice(0, 10)}T00:00`);
+  if (isNextDay) day.setDate(day.getDate() + 1);
+  const gapMinutes = isNextDay ? sameDayGap + MINUTES_PER_DAY : sameDayGap;
+  return { day, gapMinutes };
+};
 
-// Checks between two fields, by the "check" name used in fields.json
+// Issue day of an issue time placed after an image time, or null while
+// either value is still incomplete
+export const issueDayOf = (time, imageDatetime) =>
+  TIME_PATTERN.test(time ?? "") && DATETIME_PATTERN.test(imageDatetime ?? "")
+    ? placeAfter(time, imageDatetime).day
+    : null;
+
+// Checks between two fields, by the "check" name used in fields.json.
+// Each returns the message to show, or null when the rule holds.
 const RULE_CHECKS = {
-  lessOrEqual: (value, other) => value <= other,
-  subsetOf: (value, other) => value.every((item) => other.includes(item)),
-  after: (value, other) => toDatetime(value) > toDatetime(other),
+  lessThan: (value, other, rule) => (value < other ? null : rule.message),
+  subsetOf: (value, other, rule) =>
+    value.every((item) => other.includes(item)) ? null : rule.message,
+  after: (value, other, rule) => {
+    if (!DATETIME_PATTERN.test(other)) return null; // image time not complete
+    const { gapMinutes } = placeAfter(value, other);
+    if (gapMinutes <= (rule.maxMinutes ?? MINUTES_PER_DAY)) return null;
+    // Far gap = really before the image time (10:00 -> 09:50); else too late
+    return gapMinutes > MINUTES_PER_DAY / 2
+      ? rule.message
+      : rule.maxMessage || rule.message;
+  },
 };
 
 // The field's rules against the other fields; first broken rule's message
@@ -110,7 +136,8 @@ const checkRules = (field, value, values) => {
     const other = values[rule.field];
     // Unknown check, or the other field is empty (its own check reports it)
     if (!check || isEmpty(other)) continue;
-    if (!check(value, other)) return rule.message;
+    const message = check(value, other, rule);
+    if (message) return message;
   }
   return null;
 };
