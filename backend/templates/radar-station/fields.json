@@ -2,7 +2,7 @@
   "templateCode": "RADAR_STATION_STORM",
   "name": "Bản tin cảnh báo mưa dông - Trạm ra đa",
   "organizationType": "RADAR_STATION",
-  "version": 2,
+  "version": 3,
   "fields": [
     {
       "placeholder": 1,
@@ -189,6 +189,7 @@
       "type": "communes",
       "required": true,
       "layer": "radar:all_new_meger_sub_district",
+      "provincesFrom": "provinces",
       "editable": true
     },
     {

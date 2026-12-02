@@ -124,7 +124,9 @@ const BulletinCompose = () => {
   // What each system-filled field shows, by its "autoFill" source
   const autoTexts = {
     "issue.number": "Cấp khi ban hành",
-    "issue.date": issueDay ? `Tự điền: ${formatDate(issueDay)}` : "Theo giờ ảnh",
+    "issue.date": issueDay
+      ? `Tự điền: ${formatDate(issueDay)}`
+      : "Theo giờ ảnh",
     "field.imageTime": "Tự lấy theo giờ ảnh",
     "user.fullName": user?.fullName || "—",
     "user.signature": "Ảnh chữ ký theo tài khoản (tải lên ở bước 3.3)",
@@ -132,6 +134,13 @@ const BulletinCompose = () => {
 
   // Options of a field taken from another field's chosen items
   const resolveField = (field) => {
+    // Province list borrowed from another field's options (all of them, not
+    // only the chosen ones: the two fields stay independent)
+    if (field.provincesFrom) {
+      const source = template.fields.find((f) => f.key === field.provincesFrom);
+      const provinces = (source?.options || []).map((o) => o.value);
+      return { field: { ...field, provinces } };
+    }
     if (!field.optionsFrom) return { field };
     const source = template.fields.find((f) => f.key === field.optionsFrom);
     const chosen = values[field.optionsFrom];

@@ -107,13 +107,13 @@ Form nhập và việc kiểm tra dữ liệu đều sinh ra từ bản mô tả
 | {13}, {14} | Tốc độ (km/h) | 5–50, min < max; ô để trống, bấm tăng/giảm khi ô trống thì min bắt đầu từ 25, max từ 30 (đổi 01/12/2026, trước đó min ≤ max) |
 | {15}–{19} | Giờ và ngày của ảnh | Tự điền khi chụp từ web; nhập tay khi dán hoặc tải ảnh |
 | {20} | Nhận định 1–3 giờ tới | Chọn câu có sẵn hoặc gõ tay |
-| {21}, {22} | Xã/phường và tỉnh cảnh báo | Chọn trên bản đồ hoặc tìm theo tên; hệ thống tự ghép câu, sửa tay được |
+| {21}, {22} | Xã/phường và tỉnh cảnh báo | Tìm theo tên (chọn trên bản đồ làm sau); hệ thống tự ghép câu |
 | {23} | Hiện tượng cần đề phòng | Chọn câu có sẵn hoặc gõ tay |
 | {24}, {25} | Giờ phát tin | Tự điền mốc 5 phút kế tiếp, sửa được; phút theo bước 5; sau giờ ảnh và không quá 30 phút. Mốc ngày là ngày của giờ ảnh: giờ phát tin không muộn hơn giờ ảnh thì hiểu là ngày hôm sau (ảnh 23:50 ngày 1/12, phát 00:10 → 00:10 ngày 2/12). Ngày phát tin là ngày ban hành {2}–{4} |
 | {26}, {27} | Chữ ký, họ tên | Lấy từ tài khoản |
 | {28} | Ảnh ra đa | Dán, tải lên hoặc chụp bản đồ |
 
-Bản mô tả trường (chốt 26/11/2026, bước 2.2): `backend/templates/radar-station/fields.json`. Các trường cùng một giá trị được gộp thành một trường, ví dụ giờ ảnh {15}–{19}. Thứ tự: {2}–{4} là ngày, tháng, năm ban hành; {15}–{19} là giờ, phút, ngày, tháng, năm của ảnh. Danh sách 16 tỉnh của {9} theo địa giới sau sáp nhập 2025, tên phải khớp với lớp xã (kiểm tra ở bước 2.9). Phiên bản 2 (01/12/2026): Zmax bấm tăng/giảm bắt đầu từ 40, tốc độ bắt đầu từ 25 – 30, tốc độ min < max, giờ phát tin cách giờ ảnh tối đa 30 phút. Bản nháp cũ vẫn gắn với bản 1.
+Bản mô tả trường (chốt 26/11/2026, bước 2.2): `backend/templates/radar-station/fields.json`. Các trường cùng một giá trị được gộp thành một trường, ví dụ giờ ảnh {15}–{19}. Thứ tự: {2}–{4} là ngày, tháng, năm ban hành; {15}–{19} là giờ, phút, ngày, tháng, năm của ảnh. Danh sách 16 tỉnh của {9} theo địa giới sau sáp nhập 2025, tên phải khớp với lớp xã (kiểm tra ở bước 2.9). Phiên bản 2 (01/12/2026): Zmax bấm tăng/giảm bắt đầu từ 40, tốc độ bắt đầu từ 25 – 30, tốc độ min < max, giờ phát tin cách giờ ảnh tối đa 30 phút. Bản nháp cũ vẫn gắn với bản 1. Phiên bản 3 (02/12/2026): trường `warningAreas` thêm `"provincesFrom": "provinces"` (mượn danh sách 16 tỉnh của {9}, không tạo ràng buộc giữa hai ô).
 
 ### Hướng di chuyển {12} (chốt 25/11/2026, bước 2.1)
 
@@ -148,10 +148,26 @@ Lấy từ chú giải của file mẫu, đã sửa chính tả. Người soạn
 | {20} | "tiếp tục gây {20} cho các xã/phường" | mưa, mưa rào và dông · mưa, mưa vừa, có nơi mưa to và dông · mưa to và dông |
 | {23} | "Trong cơn dông cần đề phòng {23}." | lốc, sét, gió giật mạnh · lốc, sét, mưa đá và gió giật mạnh |
 
-### Quy tắc ghép {21} và {22}
+### Xã/phường cảnh báo {21}, {22} (chốt 02/12/2026, bước 2.9)
 
-- Tỉnh chỉ chọn một phần xã nằm ở {21}: `xã 1, xã 2 (Tỉnh A); xã 3 (Tỉnh B)`.
-- Tỉnh được chọn hết mọi xã chuyển sang {22}: `các xã phường thuộc tỉnh C, D`.
+- Danh sách xã lấy từ lớp `radar:all_new_meger_sub_district` (xã/phường gộp). Hiện lớp có
+  6 tỉnh: Điện Biên, Lai Châu, Sơn La, Lào Cai, Tuyên Quang, Phú Thọ. Tỉnh nào có xã thì
+  lấy theo dữ liệu của lớp; thêm xã gộp cho tỉnh mới trên GeoServer thì form tự có, không sửa mã.
+- Ô chọn hiện đủ 16 tỉnh theo thứ tự của {9}, độc lập với {9} (không ràng buộc, không tự bỏ).
+  - Tỉnh có xã trong lớp: tích từng xã, hoặc "Cả tỉnh".
+  - Tỉnh không có xã trong lớp: chỉ có "Cả tỉnh".
+- Ghép câu:
+  - Tỉnh chọn một phần xã vào {21}: `Tuần Giáo, Mường Ảng (Điện Biên); Mộc Châu (Sơn La)`.
+  - Tỉnh chọn đủ xã hoặc "Cả tỉnh" vào {22}: `các xã phường thuộc tỉnh Lai Châu, Hà Nội`.
+  - Chỉ in tên xã, không in "Xã"/"Phường". Tỉnh theo thứ tự 16 tỉnh; xã theo chữ cái tiếng Việt.
+- Câu do hệ thống ghép, chưa cho sửa tay (sẽ xem lại sau).
+- Dữ liệu lưu: `{ communes: [{ province, name }], wholeProvinces: [province] }`. Lưu tên, không
+  lưu mã của lớp. Câu {21}, {22} được tính ra khi hiển thị và khi xuất file.
+- Bắt buộc chọn ít nhất một xã hoặc một tỉnh.
+- Không tải được lớp xã: mọi tỉnh chỉ có "Cả tỉnh", kèm dòng báo lỗi.
+- Bước 2.9 chỉ làm danh sách và ô tìm theo tên; chọn trên bản đồ làm ở bước riêng sau.
+- Khi {21} hoặc {22} trống thì bỏ chữ "và" trong câu "…cho các xã/phường {21} và {22}"
+  (làm ở bản xem trước 2.10 và xuất file giai đoạn 4).
 
 ### Tên file và tiêu đề mail
 
@@ -253,6 +269,6 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 
 ## 11. Việc còn mở
 
-- Lớp `radar:all_new_meger_sub_district` có thuộc tính tên tỉnh để nhóm xã theo tỉnh hay không: kiểm tra khi triển khai.
+- ~~Lớp `radar:all_new_meger_sub_district` có thuộc tính tên tỉnh hay không~~: đã kiểm tra 02/12/2026, có (`tentinh`, `loaitinh`, `loaixa`, `tenxa`); 98 xã của 6 tỉnh, tên tỉnh khớp {9}.
 - CORS của GeoServer và nền ArcGIS cho chức năng chụp bản đồ.
 - Triển khai production (Nginx, nơi lưu file) chưa rõ.

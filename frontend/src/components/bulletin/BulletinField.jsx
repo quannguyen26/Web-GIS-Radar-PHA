@@ -6,6 +6,7 @@ import MultiSelectField from "./MultiSelectField";
 import TimeField from "./TimeField";
 import ReadOnlyField from "./ReadOnlyField";
 import DirectionField from "./DirectionField";
+import CommunesField from "./CommunesField";
 
 // Control for each field "type" in fields.json
 const CONTROLS = {
@@ -16,11 +17,11 @@ const CONTROLS = {
   time: TimeField,
   datetime: TimeField,
   direction: DirectionField,
+  communes: CommunesField,
 };
 
 // Types whose control is built in a later step of the roadmap
 const LATER_STEPS = {
-  communes: "Chọn xã/phường trên bản đồ: làm ở bước 2.9",
   image: "Dán, tải lên hoặc chụp bản đồ: làm ở giai đoạn 3",
 };
 
