@@ -3,6 +3,8 @@ import { AlertCircle, Loader2, Send } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import BulletinField from "../components/bulletin/BulletinField";
+import BulletinPreview from "../components/bulletin/preview/BulletinPreview";
+import { buildPlaceholderTexts } from "../lib/bulletinPlaceholders";
 import {
   groupFieldsIntoSections,
   isEmpty,
@@ -253,11 +255,21 @@ const BulletinCompose = () => {
               ))}
             </form>
 
+            {/* Stays in view while the form scrolls; scrolls on its own so
+                every page of the preview can be reached */}
             <aside
               aria-label="Xem trước bản tin"
-              className="sticky top-4 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-[13px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
+              className="scrollbar-soft sticky top-4 max-h-[calc(100dvh-6rem)] overflow-y-auto pr-2 pb-4"
             >
-              Bản xem trước giống văn bản thật: làm ở bước 2.10.
+              <BulletinPreview
+                templateCode={template.code}
+                texts={buildPlaceholderTexts(template, values, {
+                  issueDay: issueDay || null,
+                  userFullName: user?.fullName,
+                  bulletinNumber: null, // given when issued (steps 5.1, 5.2)
+                })}
+                signatureText="Ảnh chữ ký theo tài khoản (tải lên ở bước 3.3)"
+              />
             </aside>
           </div>
         )}

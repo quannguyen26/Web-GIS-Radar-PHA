@@ -166,8 +166,42 @@ Lấy từ chú giải của file mẫu, đã sửa chính tả. Người soạn
 - Bắt buộc chọn ít nhất một xã hoặc một tỉnh.
 - Không tải được lớp xã: mọi tỉnh chỉ có "Cả tỉnh", kèm dòng báo lỗi.
 - Bước 2.9 chỉ làm danh sách và ô tìm theo tên; chọn trên bản đồ làm ở bước riêng sau.
-- Khi {21} hoặc {22} trống thì bỏ chữ "và" trong câu "…cho các xã/phường {21} và {22}"
-  (làm ở bản xem trước 2.10 và xuất file giai đoạn 4).
+- Câu trong mẫu: "…cho các xã/phường: {21}; {22} và vùng lân cận." Khi {21} hoặc {22} trống
+  thì bỏ dấu "; " (sửa 02/12/2026; trước ghi nhầm là chữ "và"). Áp dụng ở xem trước và xuất file.
+
+### Bản xem trước (chốt 02/12/2026, bước 2.10)
+
+- Khổ A4 (21 × 29,7 cm), lề theo file mẫu: trên/dưới 1,75 cm, trái 2,49 cm, phải 2,01 cm. Nội dung
+  dài thì tách sang trang 2 (xem "Ngắt trang").
+- Chữ theo file mẫu: Times New Roman 14pt, đoạn văn căn đều, thụt đầu dòng 1,27 cm, giãn dòng 1,5;
+  ảnh ra đa 11,5 × 9,9 cm.
+- Gạch chân và tô vàng trong file mẫu chỉ là đánh dấu chú giải; bản tin thật in chữ thường.
+- Xem trước tô nền nhạt phần lấy từ form; trường chưa nhập hiện "…" tô nền khác; lời dẫn {8}
+  trống thì không in gì.
+- Ngày, tháng theo Nghị định 30/2020: ngày dưới 10 và tháng 1, 2 thêm số 0 ("05 tháng 02").
+- Xem trước điền chữ theo số {n} của bản mô tả trường, giống cách điền file docx ở giai đoạn 4.
+
+### Ngắt trang (chốt 03/12/2026)
+
+Bản tin thường sang trang 2 (phần sau ảnh dài hơn chỗ còn lại của trang 1). Theo thói quen của trạm:
+
+- Các khối theo thứ tự: phần đầu; tiêu đề; "Hiện nay"; ảnh + dòng chú thích; "Dự báo 1-3h tới";
+  khối cuối "Đề nghị" + "Tin phát lúc" + Nơi nhận/chữ ký.
+- "Dự báo 1-3h tới" luôn nối ngay sau chú thích ảnh và được ngắt giữa đoạn theo dòng (có thể trải
+  trên 2–3 trang), mỗi bên chỗ ngắt ít nhất 2 dòng (chống dòng mồ côi). Chốt 03/12/2026.
+- Các khối còn lại ở trọn một trang; không vừa chỗ còn lại thì sang trang sau. Khoảng cách phía
+  trên khối đầu trang được bỏ.
+- Không đánh số trang.
+- Người soạn tự chỉnh cỡ ảnh để phân bổ cho hợp lý, tránh khoảng trắng lớn. Ảnh giữ tỉ lệ, rộng
+  tối đa 16,5 cm (vùng chữ), cao tối thiểu 6 cm; mặc định 11,5 × 9,9 cm như mẫu. Cỡ ảnh lưu cùng
+  bản nháp và dùng khi sinh docx/pdf.
+  - Bước 2.10: bản xem trước có ô "Cao ảnh" cho khung giữ chỗ (chưa lưu).
+  - Bước 3.4/3.5: núm kéo giữ tỉ lệ trên ảnh thật, lưu vào dữ liệu ảnh.
+- File docx mẫu (bước 4.1) đặt các quy tắc tương ứng: các đoạn không ngắt giữa đoạn (keep lines
+  together), trừ "Dự báo" (chỉ bật widow/orphan control); ảnh dính chú thích, "Đề nghị" và "Tin phát lúc" dính bảng chữ ký (keep with next);
+  hàng bảng không cắt đôi.
+- Bản xem trước tách từng trang A4 theo các quy tắc trên. Bản chính xác là PDF ("Xem thử PDF",
+  giai đoạn 4).
 
 ### Tên file và tiêu đề mail
 
@@ -180,6 +214,8 @@ Lấy từ chú giải của file mẫu, đã sửa chính tả. Người soạn
 2. **Tạo bản tin**: hệ thống chọn mẫu theo loại đơn vị của người dùng.
 3. Màn hình soạn hai cột: form bên trái, bản xem trước giống văn bản thật bên phải.
 4. Bấm "Tạo bản tin" chỉ mở form trống. Bản nháp được tạo trên server ở lần tự lưu đầu tiên, khi đã có ít nhất một trường; sau đó tự lưu tiếp. Nội dung đang soạn cũng được giữ tạm trên trình duyệt phòng khi mất mạng. Trường còn giữ giá trị mặc định của mẫu (Tiêu đề, Nhận định, giờ phát tin tự điền…) chưa tính là đã nhập.
+   - Mở nháp soạn tiếp (chốt 03/12/2026, làm cùng bước 2.11): bấm một dòng ở tab "Bản nháp của tôi" mở trang soạn `/bulletins/:id/edit` với đủ nội dung đã lưu. Nháp mở bằng đúng phiên bản mẫu lúc tạo (cần API lấy mẫu theo id). Sau lần tự lưu đầu, trang "Tạo bản tin" chuyển sang địa chỉ của nháp vừa tạo.
+   - Giữ trang soạn khi sang bản đồ (form chỉ ẩn đi, quay lại đúng chỗ đang soạn): làm ở bước 3.7 cùng chức năng chụp bản đồ. Trước đó, rời trang soạn thì mở lại từ danh sách nháp.
 5. **Ban hành**: kiểm tra ràng buộc, cấp số, chốt giờ phát, sinh docx và pdf, lưu trữ, gửi mail.
    - Backend kiểm tra lại mọi ràng buộc giống form, kể cả cách tính ngày qua nửa đêm và giới hạn 30 phút. Nếu lúc bấm Ban hành đã muộn hơn giờ phát tin đã chọn thì chỉ cảnh báo, vẫn cho ban hành (chốt 01/12/2026).
    - Số dự kiến trên form do API trả về: chưa ban hành bản nào trong năm thì là số khởi đầu, đã có thì là số lớn nhất + 1. Hộp xác nhận Ban hành hiện số chính thức, vì người khác có thể ban hành trước. Năm để reset số tính theo ngày ban hành (ngày của giờ phát tin) (chốt 01/12/2026).

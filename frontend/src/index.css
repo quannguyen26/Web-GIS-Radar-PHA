@@ -23,6 +23,38 @@
   }
 }
 
+/* Thin, rounded scrollbar with no track (e.g. the bulletin preview column).
+   Standard properties for Chrome 121+ / Firefox; ::-webkit-* for older
+   WebKit browsers. Darker while the pointer is over the area. */
+@utility scrollbar-soft {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+
+  &:hover {
+    scrollbar-color: var(--color-slate-400) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: var(--color-slate-300) padding-box;
+  }
+  &:where(.dark, .dark *) {
+    scrollbar-color: var(--color-slate-600) transparent;
+  }
+  &:where(.dark, .dark *):hover {
+    scrollbar-color: var(--color-slate-500) transparent;
+  }
+  &:where(.dark, .dark *)::-webkit-scrollbar-thumb {
+    background: var(--color-slate-600) padding-box;
+  }
+}
+
 .leaflet-control-layers-toggle {
   width: 30px !important;
   height: 30px !important;

@@ -3,7 +3,6 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import FieldShell from "./FieldShell";
 import CommunePickerDialog from "./CommunePickerDialog";
 import {
-  buildWarningAreaTexts,
   chosenInProvince,
   compareVi,
   fetchCommunesByProvince,
@@ -22,8 +21,7 @@ const wholeBadge =
 
 // Warning communes and provinces ({21}, {22}), as in the design: a summary
 // by province, and a "Tìm theo tên" dialog to choose. Choosing on the map
-// comes in a later step. The sentences are shown under the box until the
-// preview (step 2.10) exists.
+// comes in a later step. The sentences show in the preview.
 const CommunesField = ({ field, value, error, onChange }) => {
   const provinces = field.provinces || [];
   // null while loading; a Map once loaded (empty Map when loading failed)
@@ -52,7 +50,6 @@ const CommunesField = ({ field, value, error, onChange }) => {
 
   const isLoading = communesByProvince === null;
   const { wholeProvinces } = readWarningAreas(value);
-  const texts = buildWarningAreaTexts(value, provinces, communesByProvince);
 
   // One summary row per province that has something chosen
   const rows = orderProvinces(provinces, value).map((province) => {
@@ -131,19 +128,6 @@ const CommunesField = ({ field, value, error, onChange }) => {
         )}
       </div>
 
-      {/* Until the preview (step 2.10): the sentences that will be printed */}
-      {rows.length > 0 && (
-        <dl className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-400">
-          <div className="flex gap-1.5">
-            <dt className="font-semibold">{`{21}:`}</dt>
-            <dd>{texts.communes || "(trống)"}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="font-semibold">{`{22}:`}</dt>
-            <dd>{texts.wholeProvinces || "(trống)"}</dd>
-          </div>
-        </dl>
-      )}
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Tỉnh chọn đủ mọi xã sẽ tự ghi thành "các xã phường thuộc tỉnh ...".
       </p>

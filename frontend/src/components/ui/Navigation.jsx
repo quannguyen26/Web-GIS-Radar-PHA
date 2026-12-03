@@ -153,10 +153,11 @@ const Navigation = ({ isSidebarOpen, isMobileMenuOpen }) => {
           return (
             <div key={item.name} className="group relative">
               {item.path ? (
-                // end: "/" is active only on the map itself, not on /admin/...
+                // end only for "/": the map is active on "/" itself, while
+                // "Bản tin" stays active on its sub pages (/bulletins/new...)
                 <NavLink
                   to={item.path}
-                  end
+                  end={item.path === "/"}
                   title={item.name}
                   className={({ isActive }) => navItemClass(isActive, showText)}
                 >
