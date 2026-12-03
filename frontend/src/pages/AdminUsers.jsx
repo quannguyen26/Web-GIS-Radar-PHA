@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
   KeyRound,
   Loader2,
   Lock,
@@ -13,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import api from "../lib/api";
+import { notify } from "../lib/notify";
 import UserFormDialog from "../components/admin/UserFormDialog";
 import ResetPasswordDialog from "../components/admin/ResetPasswordDialog";
 import { useAuth } from "../context/AuthContext";
@@ -55,23 +55,18 @@ const AdminUsers = () => {
   const [errorMsg, setErrorMsg] = useState("");
   // Id of the row whose lock/unlock request is running (disables its button)
   const [busyUserId, setBusyUserId] = useState(null);
-  // Result of the last action: { type: "success" | "error", text }
-  const [notice, setNotice] = useState(null);
   // Which dialog is open: null, { type: "create" },
   // { type: "edit", user } or { type: "password", user }
   const [dialog, setDialog] = useState(null);
   // Bump this number to fetch the list again (the effect depends on it)
   const [reloadKey, setReloadKey] = useState(0);
 
-  const openDialog = (next) => {
-    setNotice(null);
-    setDialog(next);
-  };
+  const openDialog = (next) => setDialog(next);
 
-  // Called by a dialog after a successful save
+  // Called by a dialog after a successful save (result shown as a toast)
   const handleSaved = (message) => {
     setDialog(null);
-    setNotice({ type: "success", text: message });
+    notify.success(message);
     setReloadKey((k) => k + 1);
   };
 
@@ -95,7 +90,6 @@ const AdminUsers = () => {
     if (!isConfirmed) return;
 
     setBusyUserId(target.id);
-    setNotice(null);
     try {
       const res = await api.patch(`/users/${target.id}/active`, {
         active: nextActive,
@@ -107,12 +101,11 @@ const AdminUsers = () => {
           prev.map((u) => (u.id === updated.id ? updated : u)),
         );
       }
-      setNotice({ type: "success", text: res.data?.message || "Đã cập nhật" });
+      notify.success(res.data?.message || "Đã cập nhật");
     } catch (error) {
-      setNotice({
-        type: "error",
-        text: error.response?.data?.message || "Không cập nhật được tài khoản.",
-      });
+      notify.error(
+        error.response?.data?.message || "Không cập nhật được tài khoản.",
+      );
     } finally {
       setBusyUserId(null);
     }
@@ -190,25 +183,6 @@ const AdminUsers = () => {
             <span>Thêm người dùng</span>
           </button>
         </div>
-
-        {/* Result of the last action (add, lock, unlock) */}
-        {notice && (
-          <div
-            role="status"
-            className={`mt-6 flex items-start gap-3 rounded-xl border p-3 text-sm ${
-              notice.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400"
-                : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
-            }`}
-          >
-            {notice.type === "success" ? (
-              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-            ) : (
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
-            )}
-            <span>{notice.text}</span>
-          </div>
-        )}
 
         <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#1e293b]">
           {isLoading ? (

@@ -41,13 +41,18 @@ export const useDraftAutosave = ({
     ref.current.onCreated = onCreated;
   }, [draftId, templateId, onCreated]);
 
+  // Send the latest values. Resolves to true when the server has them
+  // (saved now, or nothing new to save), false otherwise.
   const save = useCallback(async () => {
     const s = ref.current;
     clearTimeout(s.timer);
     s.timer = null;
-    if (s.isSaving || s.version === s.savedVersion) return;
+    if (s.isSaving) return false; // its own save follows when it ends
+    if (s.version === s.savedVersion) return true;
     // A new bulletin is created on the server only once it has content
-    if (!s.draftId && !s.hasContent) return;
+    if (!s.draftId && !s.hasContent) return false;
+
+    let isSaved = false;
 
     const version = s.version;
     s.isSaving = true;
@@ -62,6 +67,7 @@ export const useDraftAutosave = ({
         s.onCreated?.(res.data.id);
       }
       s.savedVersion = version;
+      isSaved = true;
       setSavedAt(new Date());
       if (s.version === version) {
         // Nothing changed meanwhile: the browser copy is no longer needed
@@ -86,6 +92,7 @@ export const useDraftAutosave = ({
     if (s.version !== s.savedVersion && !s.timer) {
       s.timer = setTimeout(() => save(), SAVE_DELAY_MS);
     }
+    return isSaved;
   }, [userId]);
 
   // Record a change: keep it in the browser, save it after a short pause
@@ -111,11 +118,8 @@ export const useDraftAutosave = ({
     [userId, save],
   );
 
-  // Save at once ("Lưu nháp" button)
-  const saveNow = useCallback(() => {
-    ref.current.timer = null;
-    return save();
-  }, [save]);
+  // Save at once ("Lưu nháp" button); resolves to true when saved
+  const saveNow = useCallback(() => save(), [save]);
 
   // Work on an opened draft from now on (before its first change is
   // scheduled, so the browser copy goes under its id, not "new")

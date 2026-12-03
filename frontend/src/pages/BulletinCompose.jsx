@@ -22,6 +22,7 @@ import {
   validateField,
 } from "../lib/bulletinForm";
 import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
+import { notify } from "../lib/notify";
 import { useDraftAutosave } from "../lib/useDraftAutosave";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -97,7 +98,6 @@ const BulletinCompose = () => {
   const [draftId, setDraftId] = useState(null);
   // Unsaved content of a new bulletin left in the browser last time
   const [restoreOffer, setRestoreOffer] = useState(null);
-  const [actionError, setActionError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   // The first save created the draft: move to its address (no reload)
@@ -237,18 +237,29 @@ const BulletinCompose = () => {
           },
     );
     if (!isConfirmed) return;
-    setActionError("");
     setIsDeleting(true);
     autosave.cancel();
     try {
       if (draftId) await api.delete(`/bulletins/${draftId}`);
       removeLocalDraft(user.id, draftId ?? "new");
+      // The toast stays visible on the list page
+      notify.success(draftId ? "Đã xóa bản nháp" : "Đã bỏ nội dung đang soạn");
       navigate("/bulletins");
     } catch (error) {
-      setActionError(
-        error.response?.data?.message || "Không xóa được bản nháp.",
-      );
+      notify.error(error.response?.data?.message || "Không xóa được bản nháp.");
       setIsDeleting(false);
+    }
+  };
+
+  // "Lưu nháp": save at once and say how it went
+  const handleSaveNow = async () => {
+    const isSaved = await autosave.saveNow();
+    if (isSaved) {
+      notify.success("Đã lưu nháp");
+    } else {
+      notify.error(
+        "Chưa lưu được lên máy chủ. Nội dung vẫn được giữ trên trình duyệt và sẽ tự lưu lại.",
+      );
     }
   };
 
@@ -392,7 +403,7 @@ const BulletinCompose = () => {
             </button>
             <button
               type="button"
-              onClick={() => autosave.saveNow()}
+              onClick={handleSaveNow}
               disabled={!template || !canSave || autosave.status === "saving"}
               title={canSave ? undefined : "Nhập ít nhất một trường trước"}
               className={headerButtonClass}
@@ -420,16 +431,6 @@ const BulletinCompose = () => {
             </button>
           </div>
         </div>
-
-        {actionError && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
-          >
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
-            <span>{actionError}</span>
-          </div>
-        )}
 
         {restoreOffer && (
           <div

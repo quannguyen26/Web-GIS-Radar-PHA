@@ -61,7 +61,8 @@ timestamps come from the production GeoServer. The NOTIFY channel must be `radar
 
 - **Frontend**: React 19 (rc), Vite 8, Tailwind CSS v4 (CSS-first config in `src/index.css`,
   dark mode = `.dark` class), react-router-dom 7, Leaflet 1.9 + react-leaflet 5 (rc), axios,
-  lucide-react. `tailwind.config.js` has no effect under v4; `@turf/turf` is declared but unused.
+  lucide-react, sonner (toasts). `tailwind.config.js` has no effect under v4; `@turf/turf` is
+  declared but unused.
 - **Backend**: Node + Express 4, ESM (`"type": "module"`), `pg`, bcrypt, jsonwebtoken,
   cookie-parser, cors, dotenv, helmet, express-rate-limit (signin 10 / refresh 60 per 15 min per IP).
 - **Database**: PostgreSQL, 2 databases, 2 pools, same user/password:
@@ -130,6 +131,12 @@ frontend/src/
   through `lib/api.js` (no bare axios/fetch to `/api`). Static config lives in `lib/config/` or
   `lib/constants.js`.
 - UI: Tailwind utilities with `dark:` variants; icons from lucide-react.
+- Notices (chosen 03/12/2026): the result of an action the user just did (saved, deleted,
+  locked, failed to…) is a toast via `notify.success/error` from `lib/notify.js` (sonner,
+  bottom-right, `AppToaster` in `DashBoard`). Keep on the page: errors tied to a form field or
+  inside a dialog, a page that failed to load, lasting states (save status, offline), and
+  questions that need an answer. Confirmations use `useConfirm()` (`ConfirmDialog`), never
+  `window.confirm`.
 - Leaflet: put layers in a pane from `constants.panes`; floating controls on the map call
   `L.DomEvent.disableClickPropagation/disableScrollPropagation`.
 

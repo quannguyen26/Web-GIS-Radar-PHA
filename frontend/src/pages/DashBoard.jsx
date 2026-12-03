@@ -4,6 +4,7 @@ import Header from "../components/layout/Header";
 import { SelectionProvider } from "../context/SelectionContext";
 import { ThemeProvider } from "../context/ThemeContext";
 import MainContent from "../components/layout/MainContent";
+import AppToaster from "../components/ui/AppToaster";
 
 const DashBoard = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -29,6 +30,8 @@ const DashBoard = () => {
             </div>
           </div>
         </div>
+        {/* Toast notices; inside ThemeProvider to follow light/dark */}
+        <AppToaster />
       </SelectionProvider>
     </ThemeProvider>
   );

@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useConfirm } from "../context/ConfirmContext";
 import api from "../lib/api";
 import { removeLocalDraft } from "../lib/draftStorage";
+import { notify } from "../lib/notify";
 import { AUTHOR_ROLES } from "../lib/config/navItems";
 
 // "2026-11-29T01:20:00Z" → "08h20 · 29/11/2026" (browser time), as in the design
@@ -73,9 +74,8 @@ const Bulletins = () => {
       ? `Bản nháp của tôi (${drafts.length})`
       : "Bản nháp của tôi";
 
-  // Id of the draft being deleted (disables its button), and the last error
+  // Id of the draft being deleted (disables its button)
   const [deletingId, setDeletingId] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
 
   // Delete one own draft after a confirmation (spec: drafts can be deleted)
   const handleDelete = async (draft) => {
@@ -88,16 +88,14 @@ const Bulletins = () => {
     if (!isConfirmed) return;
 
     setDeletingId(draft.id);
-    setDeleteError("");
     try {
       await api.delete(`/bulletins/${draft.id}`);
       removeLocalDraft(user.id, draft.id); // its unsaved copy, if any
       // Drop only that row; no need to reload the whole list
       setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
+      notify.success("Đã xóa bản nháp");
     } catch (error) {
-      setDeleteError(
-        error.response?.data?.message || "Không xóa được bản nháp.",
-      );
+      notify.error(error.response?.data?.message || "Không xóa được bản nháp.");
     } finally {
       setDeletingId(null);
     }
@@ -173,17 +171,6 @@ const Bulletins = () => {
           Chưa có bản tin đã ban hành.
         </p>
       </section>
-
-      {/* Error of the last delete, shown above the drafts list */}
-      {isAuthor && showDrafts && deleteError && (
-        <div
-          role="alert"
-          className="mt-5 hidden items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-700 lg:flex dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
-        >
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <span>{deleteError}</span>
-        </div>
-      )}
 
       {/* Own drafts: authors on 1024px+ only, while the drafts button is on */}
       {isAuthor && showDrafts && (
