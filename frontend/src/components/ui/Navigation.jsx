@@ -21,8 +21,10 @@ const Navigation = ({ isSidebarOpen, isMobileMenuOpen }) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   // Map options (station, product, region) only matter on the map, so they
-  // are hidden on the bulletins pages, as in the design
-  const showMapOptions = !pathname.startsWith("/bulletins");
+  // are hidden on full pages shown over it (bulletins, admin)
+  const showMapOptions = !["/bulletins", "/admin"].some((prefix) =>
+    pathname.startsWith(prefix),
+  );
 
   // Keep only the admin items the current role may see (guests see none)
   const visibleAdminItems = adminNavItems.filter((item) =>
