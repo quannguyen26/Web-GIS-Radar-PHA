@@ -44,6 +44,16 @@ const BulletinField = ({
     return <ReadOnlyField label={field.label} text={LATER_STEPS[field.type]} />;
   }
 
+  // Templates before v3 have no province list for this field (spec 2.11)
+  if (field.type === "communes" && !field.provinces) {
+    return (
+      <ReadOnlyField
+        label={field.label}
+        text="Nháp tạo bằng mẫu cũ, không chọn được xã/phường. Hãy tạo bản tin mới."
+      />
+    );
+  }
+
   const Control = CONTROLS[field.type];
   if (!Control) {
     return (

@@ -16,6 +16,7 @@ import api from "../lib/api";
 import UserFormDialog from "../components/admin/UserFormDialog";
 import ResetPasswordDialog from "../components/admin/ResetPasswordDialog";
 import { useAuth } from "../context/AuthContext";
+import { useConfirm } from "../context/ConfirmContext";
 
 // "2026-11-23T08:05:00Z" → "23/11/2026 15:05" (browser time zone)
 const formatDateTime = (value) =>
@@ -47,6 +48,7 @@ const canManage = (actor, target) => {
 // User management page (step 1.7): list, then lock/unlock and add/edit forms
 const AdminUsers = () => {
   const { user: currentUser } = useAuth();
+  const confirm = useConfirm();
 
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,10 +78,21 @@ const AdminUsers = () => {
   // Lock (active=false) or unlock (active=true) one account
   const handleToggleActive = async (target) => {
     const nextActive = !target.active;
-    const question = nextActive
-      ? `Mở khóa tài khoản "${target.username}"?`
-      : `Khóa tài khoản "${target.username}"? Người này sẽ bị đăng xuất ngay.`;
-    if (!window.confirm(question)) return;
+    const isConfirmed = await confirm(
+      nextActive
+        ? {
+            title: "Mở khóa tài khoản?",
+            message: `Tài khoản "${target.username}" sẽ đăng nhập lại được.`,
+            confirmText: "Mở khóa",
+          }
+        : {
+            title: "Khóa tài khoản?",
+            message: `Tài khoản "${target.username}" sẽ bị đăng xuất ngay và không đăng nhập được nữa.`,
+            confirmText: "Khóa",
+            tone: "danger",
+          },
+    );
+    if (!isConfirmed) return;
 
     setBusyUserId(target.id);
     setNotice(null);

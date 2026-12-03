@@ -1,7 +1,17 @@
-import React, { useEffect, useState } from "react";
-import { AlertCircle, Loader2, Send } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  AlertCircle,
+  CheckCircle2,
+  CloudOff,
+  Loader2,
+  Save,
+  Send,
+  Trash2,
+} from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useConfirm } from "../context/ConfirmContext";
 import BulletinField from "../components/bulletin/BulletinField";
 import BulletinPreview from "../components/bulletin/preview/BulletinPreview";
 import { buildPlaceholderTexts } from "../lib/bulletinPlaceholders";
@@ -11,6 +21,8 @@ import {
   issueDayOf,
   validateField,
 } from "../lib/bulletinForm";
+import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
+import { useDraftAutosave } from "../lib/useDraftAutosave";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -18,13 +30,16 @@ const pad = (n) => String(n).padStart(2, "0");
 const formatDate = (d) =>
   `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 
+// A Date as "HH:mm"
+const formatClock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
 // Next 5-minute mark after now as "HH:mm" (spec: issue time is auto-filled
 // with the next 5-minute mark and the author may change it)
 const next5Minutes = () => {
   const d = new Date();
   d.setSeconds(0, 0);
   d.setMinutes(Math.floor(d.getMinutes() / 5) * 5 + 5);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return formatClock(d);
 };
 
 // Starting values: each field's default, plus auto-filled editable times
@@ -37,77 +52,204 @@ const initialValues = (fields) => {
   return values;
 };
 
+// True when some field holds more than its starting value (spec: defaults
+// and auto-filled times do not count as typed in, so no draft is created)
+const hasRealInput = (values, startValues) =>
+  Object.entries(values).some(
+    ([key, value]) =>
+      !isEmpty(value) &&
+      JSON.stringify(value) !== JSON.stringify(startValues[key]),
+  );
+
+// Keys that hold a value: their errors show at once on an opened draft
+const filledKeys = (values) =>
+  Object.fromEntries(
+    Object.keys(values)
+      .filter((key) => !isEmpty(values[key]))
+      .map((key) => [key, true]),
+  );
+
 // Short inputs and system-filled boxes take half a row (two per row)
 const isHalfWidth = (field) =>
   field.type === "number" ||
   field.type === "time" ||
   (field.autoFill && !field.editable);
 
-// Header buttons of the design; they work from later steps
-const LATER_BUTTONS = ["Xóa nháp", "Lưu nháp", "Xem thử PDF"];
+const headerButtonClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800";
 
-// Compose page (step 2.7): form generated from the template's field list.
-// Not saved to the server yet (auto-save is step 2.11).
+// Compose page: a new bulletin (/bulletins/new) or one of the author's
+// drafts (/bulletins/:id/edit). The form comes from the template's field
+// list (step 2.7); it is saved automatically (step 2.11).
 const BulletinCompose = () => {
+  const { id: routeId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const confirm = useConfirm();
   const [template, setTemplate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [values, setValues] = useState({});
+  // Values the form started with (defaults), to tell real input from them
+  const [startValues, setStartValues] = useState({});
   // Keys the author has changed: only those show their error for now
   const [touched, setTouched] = useState({});
+  const [draftId, setDraftId] = useState(null);
+  // Unsaved content of a new bulletin left in the browser last time
+  const [restoreOffer, setRestoreOffer] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load the active template for the user's organization type
+  // The first save created the draft: move to its address (no reload)
+  const handleCreated = useCallback(
+    (id) => {
+      setDraftId(id);
+      navigate(`/bulletins/${id}/edit`, { replace: true });
+    },
+    [navigate],
+  );
+
+  const autosave = useDraftAutosave({
+    userId: user?.id,
+    draftId,
+    templateId: template?.id,
+    onCreated: handleCreated,
+  });
+  const { attach, schedule } = autosave;
+
+  // Load the draft and the template version it was made with, or the
+  // current template for a new bulletin
   useEffect(() => {
+    // The draft on screen is already loaded (opened, or just created by
+    // the first save, even if the address has not changed yet)
+    if (draftId && (!routeId || Number(routeId) === draftId)) {
+      return undefined;
+    }
     let isCancelled = false;
-    const loadTemplate = async () => {
-      try {
-        const res = await api.get("/bulletin-templates/current");
-        if (!isCancelled) {
-          setTemplate(res.data);
-          setValues(initialValues(res.data.fields));
-        }
-      } catch (error) {
+
+    const loadDraft = async () => {
+      const draftRes = await api.get(`/bulletins/${routeId}`);
+      const draft = draftRes.data;
+      const templateRes = await api.get(
+        `/bulletin-templates/${draft.templateId}`,
+      );
+      if (isCancelled) return;
+      // A copy the server did not get yet is newer: use it and send it
+      const local = readLocalDraft(user.id, draft.id);
+      const loaded = local?.values ?? draft.fieldValues ?? {};
+      setTemplate(templateRes.data);
+      setStartValues(initialValues(templateRes.data.fields));
+      setDraftId(draft.id);
+      attach(draft.id);
+      setValues(loaded);
+      setTouched(filledKeys(loaded));
+      if (local) schedule(loaded, true);
+    };
+
+    const loadNew = async () => {
+      const res = await api.get("/bulletin-templates/current");
+      if (isCancelled) return;
+      const start = initialValues(res.data.fields);
+      setTemplate(res.data);
+      setStartValues(start);
+      setValues(start);
+      // Content of a new bulletin that never reached the server
+      const local = readLocalDraft(user.id, "new");
+      if (local?.templateId === res.data.id) setRestoreOffer(local);
+      else if (local) removeLocalDraft(user.id, "new"); // older template
+    };
+
+    (routeId ? loadDraft() : loadNew())
+      .catch((error) => {
         if (!isCancelled) {
           setLoadError(
-            error.response?.data?.message || "Không tải được mẫu bản tin.",
+            error.response?.data?.message || "Không tải được bản tin.",
           );
         }
-      } finally {
+      })
+      .finally(() => {
         if (!isCancelled) setIsLoading(false);
-      }
-    };
-    loadTemplate();
+      });
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [routeId, draftId, user.id, attach, schedule]);
 
   const handleChange = (key, newValue) => {
-    setValues((prev) => {
-      const next = { ...prev, [key]: newValue };
-      // A field whose options come from this one (Tỉnh có Zmax from Tỉnh có
-      // mưa dông) drops the items that are no longer offered
-      for (const field of template.fields) {
-        if (field.optionsFrom === key && Array.isArray(next[field.key])) {
-          const offered = Array.isArray(newValue) ? newValue : [];
-          next[field.key] = next[field.key].filter((item) =>
-            offered.includes(item),
-          );
-        }
+    const next = { ...values, [key]: newValue };
+    // A field whose options come from this one (Tỉnh có Zmax from Tỉnh có
+    // mưa dông) drops the items that are no longer offered
+    for (const field of template.fields) {
+      if (field.optionsFrom === key && Array.isArray(next[field.key])) {
+        const offered = Array.isArray(newValue) ? newValue : [];
+        next[field.key] = next[field.key].filter((item) =>
+          offered.includes(item),
+        );
       }
-      return next;
-    });
+    }
+    setValues(next);
+    setRestoreOffer(null); // typing means starting over
+    schedule(next, hasRealInput(next, startValues));
     setTouched((prev) => {
-      const next = { ...prev, [key]: true };
+      const nextTouched = { ...prev, [key]: true };
       // Fields with a rule against this one are checked again too, so an
       // auto-filled issue time shows its error when the image time moves
       for (const field of template.fields) {
         const dependsOnKey = (field.rules || []).some((r) => r.field === key);
-        if (dependsOnKey && !isEmpty(values[field.key])) next[field.key] = true;
+        if (dependsOnKey && !isEmpty(values[field.key])) {
+          nextTouched[field.key] = true;
+        }
       }
-      return next;
+      return nextTouched;
     });
+  };
+
+  // Put back the unsaved content of last time, and save it
+  const handleRestore = () => {
+    const restored = restoreOffer.values;
+    setValues(restored);
+    setTouched(filledKeys(restored));
+    setRestoreOffer(null);
+    schedule(restored, hasRealInput(restored, startValues));
+  };
+
+  const handleDiscard = () => {
+    removeLocalDraft(user.id, "new");
+    setRestoreOffer(null);
+  };
+
+  // "Xóa nháp": delete the draft (or drop a bulletin not saved yet) and go
+  // back to the list
+  const handleDelete = async () => {
+    const isConfirmed = await confirm(
+      draftId
+        ? {
+            title: "Xóa bản nháp?",
+            message: "Bản nháp này sẽ bị xóa và không khôi phục lại được.",
+            confirmText: "Xóa",
+            tone: "danger",
+          }
+        : {
+            title: "Bỏ nội dung đang soạn?",
+            message: "Nội dung chưa được lưu sẽ mất.",
+            confirmText: "Bỏ",
+            tone: "danger",
+          },
+    );
+    if (!isConfirmed) return;
+    setActionError("");
+    setIsDeleting(true);
+    autosave.cancel();
+    try {
+      if (draftId) await api.delete(`/bulletins/${draftId}`);
+      removeLocalDraft(user.id, draftId ?? "new");
+      navigate("/bulletins");
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message || "Không xóa được bản nháp.",
+      );
+      setIsDeleting(false);
+    }
   };
 
   // Issue date: the day of the issue time, placed after the image time
@@ -175,6 +317,25 @@ const BulletinCompose = () => {
     );
   };
 
+  const canSave = Boolean(draftId) || hasRealInput(values, startValues);
+
+  // Save state shown under the title
+  const saveState = {
+    idle: draftId
+      ? { text: "Đã lưu" }
+      : { text: "Bản nháp được tạo khi bạn nhập trường đầu tiên" },
+    pending: { text: "Có thay đổi chưa lưu…" },
+    saving: { text: "Đang lưu…", icon: "spin" },
+    saved: {
+      text: `Đã lưu lúc ${autosave.savedAt ? formatClock(autosave.savedAt) : ""}`,
+      icon: "ok",
+    },
+    error: {
+      text: "Chưa lưu được lên máy chủ: đã giữ tạm trên trình duyệt, sẽ tự thử lại",
+      icon: "offline",
+    },
+  }[autosave.status];
+
   return (
     <div className="w-full px-4 pt-7 pb-10 text-slate-800 md:px-8 dark:text-slate-200">
       {/* Composing is desktop only (1024px and up) */}
@@ -189,28 +350,69 @@ const BulletinCompose = () => {
               Soạn bản tin
             </h1>
             {template && (
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                {template.name}
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600 dark:text-slate-400">
+                <span>{template.name}</span>
+                <span aria-hidden="true">·</span>
+                <span
+                  role="status"
+                  className={`inline-flex items-center gap-1.5 ${
+                    autosave.status === "error"
+                      ? "text-amber-700 dark:text-amber-400"
+                      : ""
+                  }`}
+                >
+                  {saveState.icon === "spin" && (
+                    <Loader2 size={14} className="animate-spin" />
+                  )}
+                  {saveState.icon === "ok" && (
+                    <CheckCircle2
+                      size={14}
+                      className="text-green-600 dark:text-green-400"
+                    />
+                  )}
+                  {saveState.icon === "offline" && <CloudOff size={14} />}
+                  {saveState.text}
+                </span>
               </p>
             )}
           </div>
-          {/* Buttons of the design, disabled until their steps are done */}
           <div className="flex flex-wrap gap-2.5">
-            {LATER_BUTTONS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                disabled
-                title="Làm ở bước sau"
-                className="min-h-11 cursor-not-allowed rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-900 opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={!template || isDeleting}
+              className={`${headerButtonClass} text-rose-600 dark:text-rose-400`}
+            >
+              {isDeleting ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Trash2 size={16} />
+              )}
+              Xóa nháp
+            </button>
+            <button
+              type="button"
+              onClick={() => autosave.saveNow()}
+              disabled={!template || !canSave || autosave.status === "saving"}
+              title={canSave ? undefined : "Nhập ít nhất một trường trước"}
+              className={headerButtonClass}
+            >
+              <Save size={16} />
+              Lưu nháp
+            </button>
+            {/* Buttons of the design that work from later phases */}
             <button
               type="button"
               disabled
-              title="Làm ở bước sau"
+              title="Làm ở giai đoạn 4"
+              className={headerButtonClass}
+            >
+              Xem thử PDF
+            </button>
+            <button
+              type="button"
+              disabled
+              title="Làm ở giai đoạn 5"
               className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl bg-indigo-600 px-5 text-[13px] font-bold text-white opacity-50"
             >
               <Send size={16} />
@@ -219,10 +421,48 @@ const BulletinCompose = () => {
           </div>
         </div>
 
+        {actionError && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
+          >
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+        )}
+
+        {restoreOffer && (
+          <div
+            role="status"
+            className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
+          >
+            <AlertCircle size={18} className="shrink-0" />
+            <span className="flex-1">
+              Có nội dung soạn dở chưa lưu lên máy chủ (lúc{" "}
+              {formatClock(new Date(restoreOffer.savedAt))}{" "}
+              {formatDate(new Date(restoreOffer.savedAt))}).
+            </span>
+            <button
+              type="button"
+              onClick={handleRestore}
+              className="min-h-9 rounded-lg bg-amber-600 px-3 font-semibold text-white hover:bg-amber-700"
+            >
+              Khôi phục
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscard}
+              className="min-h-9 rounded-lg border border-amber-300 px-3 font-semibold hover:bg-amber-100 dark:border-amber-800 dark:hover:bg-amber-900/40"
+            >
+              Bỏ
+            </button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="mt-5 flex items-center justify-center gap-2 p-10 text-[13px] text-slate-500 dark:text-slate-400">
             <Loader2 size={18} className="animate-spin" />
-            <span>Đang tải mẫu bản tin...</span>
+            <span>Đang tải bản tin...</span>
           </div>
         ) : loadError ? (
           <div

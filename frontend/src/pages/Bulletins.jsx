@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useConfirm } from "../context/ConfirmContext";
 import api from "../lib/api";
+import { removeLocalDraft } from "../lib/draftStorage";
 import { AUTHOR_ROLES } from "../lib/config/navItems";
 
 // "2026-11-29T01:20:00Z" → "08h20 · 29/11/2026" (browser time), as in the design
@@ -23,6 +25,8 @@ const tabClass = (isSelected) =>
 // Bulletins page (step 2.6): own drafts for authors, published list later
 const Bulletins = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
   // Guests and SYSTEM_ADMIN only read; ADMIN and USER also compose
   const isAuthor = AUTHOR_ROLES.includes(user?.roleCode);
   // true: the drafts list replaces the published one (authors, 1024px+)
@@ -75,15 +79,19 @@ const Bulletins = () => {
 
   // Delete one own draft after a confirmation (spec: drafts can be deleted)
   const handleDelete = async (draft) => {
-    const name = draft.fieldValues?.title || "chưa có tiêu đề";
-    if (!window.confirm(`Xóa bản nháp "${name}"? Không khôi phục lại được.`)) {
-      return;
-    }
+    const isConfirmed = await confirm({
+      title: "Xóa bản nháp?",
+      message: "Bản nháp này sẽ bị xóa và không khôi phục lại được.",
+      confirmText: "Xóa",
+      tone: "danger",
+    });
+    if (!isConfirmed) return;
 
     setDeletingId(draft.id);
     setDeleteError("");
     try {
       await api.delete(`/bulletins/${draft.id}`);
+      removeLocalDraft(user.id, draft.id); // its unsaved copy, if any
       // Drop only that row; no need to reload the whole list
       setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
     } catch (error) {
@@ -225,17 +233,27 @@ const Bulletins = () => {
                 {drafts.map((draft) => {
                   // Drafts may be incomplete: any field can be missing
                   const { title, provinces } = draft.fieldValues || {};
+                  const editPath = `/bulletins/${draft.id}/edit`;
                   return (
+                    // Clicking the row opens the draft to go on composing;
+                    // the title is also a real link (keyboard, new tab)
                     <tr
                       key={draft.id}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                      onClick={() => navigate(editPath)}
+                      className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40"
                     >
                       <td className="border-b border-slate-100 px-4 py-3.5 font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">
-                        {title || (
-                          <span className="font-normal text-slate-500 italic dark:text-slate-400">
-                            (Chưa có tiêu đề)
-                          </span>
-                        )}
+                        <Link
+                          to={editPath}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:text-indigo-700 hover:underline dark:hover:text-indigo-300"
+                        >
+                          {title || (
+                            <span className="font-normal text-slate-500 italic dark:text-slate-400">
+                              (Chưa có tiêu đề)
+                            </span>
+                          )}
+                        </Link>
                       </td>
                       <td className="border-b border-slate-100 px-4 py-3.5 text-slate-700 dark:border-slate-800 dark:text-slate-300">
                         {provinces?.length ? provinces.join(", ") : "—"}
@@ -249,7 +267,10 @@ const Bulletins = () => {
                       <td className="border-b border-slate-100 px-4 py-2 text-right dark:border-slate-800">
                         <button
                           type="button"
-                          onClick={() => handleDelete(draft)}
+                          onClick={(e) => {
+                            e.stopPropagation(); // do not open the draft
+                            handleDelete(draft);
+                          }}
                           disabled={deletingId === draft.id}
                           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                         >
