@@ -3,9 +3,10 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// The DB runs in UTC and our "timestamp" columns (without time zone) hold UTC
-// wall-clock times. By default pg would read them as server-local time
-// (7 hours off in Vietnam), so read them as UTC. App pool only: the Geo pool
+// Our "timestamp" columns (without time zone) hold UTC wall-clock times.
+// Make every connection of this pool run in UTC, so CURRENT_TIMESTAMP
+// writes UTC even when the DB server uses local time (home dev DB),
+// and read those columns back as UTC. App pool only: the Geo pool
 // keeps its own settings.
 const appTypes = new pg.TypeOverrides();
 const TIMESTAMP_OID = 1114; // PostgreSQL type id of "timestamp without time zone"
@@ -21,6 +22,7 @@ const pool = new pg.Pool({
   password: process.env.DB_PASSWD,
   port: process.env.DB_PORT,
   types: appTypes,
+  options: "-c TimeZone=UTC",
 });
 
 // Errors on idle clients are recoverable: the pool discards the broken client.
