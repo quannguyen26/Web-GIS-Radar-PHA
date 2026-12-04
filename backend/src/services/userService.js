@@ -35,6 +35,8 @@ export const toUserDTO = (row) => ({
   organizationType: row.organization_type,
   active: row.active,
   lastLogin: row.last_login,
+  // Only whether a signature exists; the file path never leaves the server
+  hasSignature: Boolean(row.signature_path),
 });
 
 /** Role code ("SYSTEM_ADMIN", "ADMIN", "USER") for a role id, or null. */

@@ -6,6 +6,7 @@ import NotFound from "./pages/NotFound";
 import AdminUsers from "./pages/AdminUsers";
 import Bulletins from "./pages/Bulletins";
 import BulletinCompose from "./pages/BulletinCompose";
+import Account from "./pages/Account";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ContentPanel from "./components/layout/ContentPanel";
 import ConfirmProvider from "./components/ui/ConfirmProvider";
@@ -37,6 +38,11 @@ function App() {
                     path="bulletins/:id/edit"
                     element={<BulletinCompose />}
                   />
+                </Route>
+
+                {/* Own account: any logged-in user (step 3.3) */}
+                <Route element={<ProtectedRoute />}>
+                  <Route path="account" element={<Account />} />
                 </Route>
 
                 {/* Admin area: every nested route requires an admin role */}

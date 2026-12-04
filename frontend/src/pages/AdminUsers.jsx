@@ -8,6 +8,7 @@ import {
   Lock,
   LockOpen,
   Pencil,
+  PenLine,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import api from "../lib/api";
 import { notify } from "../lib/notify";
 import UserFormDialog from "../components/admin/UserFormDialog";
 import ResetPasswordDialog from "../components/admin/ResetPasswordDialog";
+import SignatureDialog from "../components/admin/SignatureDialog";
 import { useAuth } from "../context/AuthContext";
 import { useConfirm } from "../context/ConfirmContext";
 
@@ -55,8 +57,8 @@ const AdminUsers = () => {
   const [errorMsg, setErrorMsg] = useState("");
   // Id of the row whose lock/unlock request is running (disables its button)
   const [busyUserId, setBusyUserId] = useState(null);
-  // Which dialog is open: null, { type: "create" },
-  // { type: "edit", user } or { type: "password", user }
+  // Which dialog is open: null, { type: "create" }, { type: "edit", user },
+  // { type: "password", user } or { type: "signature", user }
   const [dialog, setDialog] = useState(null);
   // Bump this number to fetch the list again (the effect depends on it)
   const [reloadKey, setReloadKey] = useState(0);
@@ -215,6 +217,7 @@ const AdminUsers = () => {
                     <th className="px-4 py-3 font-semibold">Vai trò</th>
                     <th className="px-4 py-3 font-semibold">Đơn vị</th>
                     <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th className="px-4 py-3 font-semibold">Chữ ký</th>
                     <th className="px-4 py-3 font-semibold">
                       Đăng nhập gần nhất
                     </th>
@@ -247,6 +250,22 @@ const AdminUsers = () => {
                           {u.active ? "Hoạt động" : "Đã khóa"}
                         </span>
                       </td>
+                      <td className="px-4 py-3">
+                        {/* SYSTEM_ADMIN does not write bulletins: no signature */}
+                        {u.roleCode === "SYSTEM_ADMIN" ? (
+                          "—"
+                        ) : (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              u.hasSignature
+                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
+                            }`}
+                          >
+                            {u.hasSignature ? "Có chữ ký" : "Chưa có"}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
                         {formatDateTime(u.lastLogin)}
                       </td>
@@ -272,6 +291,16 @@ const AdminUsers = () => {
                             >
                               <KeyRound size={14} />
                               <span>Đặt lại MK</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDialog({ type: "signature", user: u })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                              <PenLine size={14} />
+                              <span>Chữ ký</span>
                             </button>
                             <button
                               type="button"
@@ -312,6 +341,14 @@ const AdminUsers = () => {
           user={dialog.user}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
+        />
+      )}
+      {dialog?.type === "signature" && (
+        <SignatureDialog
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+          // The card shows its own toast; refresh the "Chữ ký" column
+          onUploaded={() => setReloadKey((k) => k + 1)}
         />
       )}
       {dialog?.type === "password" && (

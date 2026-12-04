@@ -96,7 +96,12 @@ const docClass = "font-['Times_New_Roman',Times,serif] text-[14pt] text-black";
 // Preview like the real document (step 2.10): A4 pages with the template's
 // margins, scaled down to fit the column. Close to, not exactly, Word's
 // layout: the PDF preview (phase 4) is the exact one.
-const BulletinPreview = ({ templateCode, texts, signatureText }) => {
+const BulletinPreview = ({
+  templateCode,
+  texts,
+  signatureUrl,
+  signatureText,
+}) => {
   const buildBlocks = BLOCK_BUILDERS[templateCode];
   const [imageHeightMm, setImageHeightMm] = useState(IMAGE_DEFAULT_MM);
   const [imageDraft, setImageDraft] = useState(String(IMAGE_DEFAULT_MM / 10));
@@ -107,8 +112,10 @@ const BulletinPreview = ({ templateCode, texts, signatureText }) => {
 
   const blocks = useMemo(
     () =>
-      buildBlocks ? buildBlocks({ texts, signatureText, imageHeightMm }) : [],
-    [buildBlocks, texts, signatureText, imageHeightMm],
+      buildBlocks
+        ? buildBlocks({ texts, signatureUrl, signatureText, imageHeightMm })
+        : [],
+    [buildBlocks, texts, signatureUrl, signatureText, imageHeightMm],
   );
 
   // Measure every block when the content changes; store only real changes

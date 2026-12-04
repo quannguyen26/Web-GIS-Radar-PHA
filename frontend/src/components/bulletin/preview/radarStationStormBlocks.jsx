@@ -12,8 +12,14 @@ export const IMAGE_RATIO = 115 / 99;
 // with the placeholders {1}-{28} filled from texts. Pages break only between
 // blocks (spec "Ngắt trang"); spaceBeforePt is dropped at the top of a page.
 // imageHeightMm: height of the radar image (its width keeps the ratio).
-// signatureText: stands in for the signature picture until step 3.3.
-const radarStationStormBlocks = ({ texts, signatureText, imageHeightMm }) => {
+// signatureUrl: the author's signature picture (blob URL), or null;
+// signatureText: shown in its place while there is no picture.
+const radarStationStormBlocks = ({
+  texts,
+  signatureUrl,
+  signatureText,
+  imageHeightMm,
+}) => {
   const s = (n, props) => <Slot texts={texts} n={n} {...props} />;
   const hasCommunes = Boolean(texts[21]);
   const hasProvinces = Boolean(texts[22]);
@@ -131,10 +137,19 @@ const radarStationStormBlocks = ({ texts, signatureText, imageHeightMm }) => {
             <div className="flex flex-col items-center text-center font-bold">
               <span>Người chịu trách nhiệm</span>
               <span>ban hành bản tin</span>
-              {/* Signature {26}: picture of the account (step 3.3) */}
-              <span className="my-[6pt] flex h-[18mm] w-[45mm] items-center justify-center border border-dashed border-indigo-400 bg-indigo-50 px-[2mm] font-sans text-[9pt] font-normal text-indigo-800">
-                {signatureText}
-              </span>
+              {/* Signature {26}: picture of the author's account (step 3.3);
+                  a dashed box with a note while there is none */}
+              {signatureUrl ? (
+                <img
+                  src={signatureUrl}
+                  alt="Chữ ký"
+                  className="my-[6pt] h-[18mm] w-[45mm] object-contain"
+                />
+              ) : (
+                <span className="my-[6pt] flex h-[18mm] w-[45mm] items-center justify-center border border-dashed border-indigo-400 bg-indigo-50 px-[2mm] font-sans text-[9pt] font-normal text-indigo-800">
+                  {signatureText}
+                </span>
+              )}
               {s(27)}
             </div>
           </div>

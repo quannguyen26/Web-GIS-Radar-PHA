@@ -30,9 +30,15 @@ export const bulletinFormLayouts = {
     },
     {
       title: "5. Ban hành",
-      keys: ["issueTime", "authorName", "signature"],
+      keys: ["issueTime", "authorName"],
     },
   ],
+};
+
+// Template fields never shown as a form box (not even under "Khác"):
+// they only appear in the preview. Signature {26}: taken from the account.
+export const bulletinFormHiddenKeys = {
+  RADAR_STATION_STORM: ["signature"],
 };
 
 // Title of the section that collects fields not listed above

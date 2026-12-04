@@ -1,6 +1,7 @@
 import express from "express";
 import {
   authMe,
+  getSignature,
   getUser,
   listUsers,
   loadSignatureTarget,
@@ -20,6 +21,7 @@ router.get("/me", authMe);
 
 // Signature: the user themself or whoever may manage them (checked in
 // loadSignatureTarget, before the file is read)
+router.get("/:id/signature", loadSignatureTarget, getSignature);
 router.put("/:id/signature", loadSignatureTarget, signatureUpload, uploadSignature);
 
 // User management: SYSTEM_ADMIN and ADMIN only (organization scope is

@@ -21,8 +21,8 @@ const Navigation = ({ isSidebarOpen, isMobileMenuOpen }) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   // Map options (station, product, region) only matter on the map, so they
-  // are hidden on full pages shown over it (bulletins, admin)
-  const showMapOptions = !["/bulletins", "/admin"].some((prefix) =>
+  // are hidden on full pages shown over it (bulletins, admin, account)
+  const showMapOptions = !["/bulletins", "/admin", "/account"].some((prefix) =>
     pathname.startsWith(prefix),
   );
 

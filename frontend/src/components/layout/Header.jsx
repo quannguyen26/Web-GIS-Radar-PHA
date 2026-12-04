@@ -20,9 +20,13 @@ const Header = ({ isSidebarOpen, setIsSidebarOpen, setIsMobileMenuOpen }) => {
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  // Bulletins pages follow their design: a breadcrumb instead of the search
-  // box, and the user's name next to the avatar
-  const isBulletinsPage = location.pathname.startsWith("/bulletins");
+  // Bulletins and account pages follow the bulletins design: a breadcrumb
+  // instead of the search box, and the user's name next to the avatar
+  const pageCrumb = location.pathname.startsWith("/bulletins")
+    ? "Bản tin"
+    : location.pathname.startsWith("/account")
+      ? "Thông tin tài khoản"
+      : null;
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -147,7 +151,7 @@ const Header = ({ isSidebarOpen, setIsSidebarOpen, setIsMobileMenuOpen }) => {
           <Menu size={22} />
         </button>
 
-        {isBulletinsPage ? (
+        {pageCrumb ? (
           <nav
             aria-label="Đường dẫn"
             className="hidden items-center gap-2 text-[13px] text-slate-500 sm:flex dark:text-slate-300"
@@ -155,7 +159,7 @@ const Header = ({ isSidebarOpen, setIsSidebarOpen, setIsMobileMenuOpen }) => {
             <span>Công cụ</span>
             <span aria-hidden="true">/</span>
             <span className="font-semibold text-slate-900 dark:text-white">
-              Bản tin
+              {pageCrumb}
             </span>
           </nav>
         ) : (
@@ -217,7 +221,7 @@ const Header = ({ isSidebarOpen, setIsSidebarOpen, setIsMobileMenuOpen }) => {
         ) : isAuthenticated ? (
           <>
             {/* Bulletins design: name and "title · organization" by the avatar */}
-            {isBulletinsPage && (
+            {pageCrumb && (
               <div className="hidden flex-col items-end gap-0.5 sm:flex">
                 <span className="text-[13px] font-bold text-slate-900 dark:text-white">
                   {displayName}
@@ -294,6 +298,10 @@ const Header = ({ isSidebarOpen, setIsSidebarOpen, setIsMobileMenuOpen }) => {
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => {
+                        closeDropdown();
+                        navigate("/account");
+                      }}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     >
                       <User size={15} className="text-slate-400" />

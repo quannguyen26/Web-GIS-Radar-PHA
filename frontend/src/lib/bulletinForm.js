@@ -1,15 +1,16 @@
 import {
+  bulletinFormHiddenKeys,
   bulletinFormLayouts,
   OTHER_SECTION_TITLE,
 } from "./config/bulletinFormLayout";
 
 // Split the template's fields into the sections of its form layout.
-// Keys the template does not have are skipped; fields no section lists
-// go to a last "Khác" section.
+// Keys the template does not have are skipped; hidden keys are left out;
+// fields no section lists go to a last "Khác" section.
 export const groupFieldsIntoSections = (template) => {
   const layout = bulletinFormLayouts[template.code] || [];
   const fieldsByKey = new Map(template.fields.map((f) => [f.key, f]));
-  const placedKeys = new Set();
+  const placedKeys = new Set(bulletinFormHiddenKeys[template.code] || []);
 
   const sections = layout.map((section) => {
     const fields = section.keys

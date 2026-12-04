@@ -75,12 +75,19 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Fetch the profile again after it changed (e.g. a new signature)
+  const reloadUser = async () => {
+    const res = await api.get("/users/me");
+    setUser(res.data?.user || null);
+  };
+
   const value = {
     user,
     isLoading,
     isAuthenticated: Boolean(user),
     login,
     logout,
+    reloadUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

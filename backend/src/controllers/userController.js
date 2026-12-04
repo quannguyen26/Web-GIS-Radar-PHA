@@ -12,7 +12,11 @@ import {
   updateUserFields,
 } from "../services/userService.js";
 import { canAccessOrganization } from "../middleware/authMiddleware.js";
-import { deleteImage, saveImage } from "../middleware/uploadMiddleware.js";
+import {
+  deleteImage,
+  resolveUploadPath,
+  saveImage,
+} from "../middleware/uploadMiddleware.js";
 
 const isPositiveInteger = (value) => {
   const n = Number(value);
@@ -411,6 +415,31 @@ export const uploadSignature = async (req, res) => {
     return res.status(200).json({ message: "Đã lưu chữ ký" });
   } catch (error) {
     console.error("Lỗi khi lưu chữ ký", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// GET /api/users/:id/signature → the signature PNG, 404 when there is none.
+// Runs after loadSignatureTarget: the same people who may upload may view.
+// Never served statically: guests must not see signatures (spec section 2).
+export const getSignature = async (req, res) => {
+  try {
+    const signaturePath = req.signatureTarget.signature_path;
+    if (!signaturePath) {
+      return res.status(404).json({ message: "Chưa có chữ ký" });
+    }
+
+    // Private image: browsers and proxies must not keep a copy
+    res.set("Cache-Control", "no-store");
+    return res.sendFile(resolveUploadPath(signaturePath), (error) => {
+      if (!error) return;
+      console.error("Lỗi khi gửi file chữ ký", error);
+      if (!res.headersSent) {
+        res.status(404).json({ message: "Không tìm thấy file chữ ký" });
+      }
+    });
+  } catch (error) {
+    console.error("Lỗi khi lấy chữ ký", error);
     return res.status(500).json({ message: "Lỗi hệ thống" });
   }
 };

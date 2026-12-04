@@ -72,14 +72,20 @@ export const saveImage = async ({ kind, userId, buffer, type }) => {
   return { fileName, relativePath: path.posix.join(kind, String(userId), fileName) };
 };
 
-// Deletes a file saved by saveImage; a file that is already gone is fine.
-// Refuses any path that would leave the upload dir (e.g. "../../.env")
-export const deleteImage = async (relativePath) => {
+// Full path of a file saved by saveImage. Refuses any path that would leave
+// the upload dir (e.g. "../../.env")
+export const resolveUploadPath = (relativePath) => {
   const root = getUploadDir();
   const fullPath = path.resolve(root, relativePath);
   if (!fullPath.startsWith(root + path.sep)) {
     throw new Error(`Path outside upload dir: ${relativePath}`);
   }
+  return fullPath;
+};
+
+// Deletes a file saved by saveImage; a file that is already gone is fine
+export const deleteImage = async (relativePath) => {
+  const fullPath = resolveUploadPath(relativePath);
   try {
     await unlink(fullPath);
   } catch (error) {

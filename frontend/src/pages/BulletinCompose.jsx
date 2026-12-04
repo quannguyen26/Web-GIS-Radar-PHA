@@ -24,6 +24,7 @@ import {
 import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
 import { notify } from "../lib/notify";
 import { useDraftAutosave } from "../lib/useDraftAutosave";
+import useSignatureImage from "../lib/useSignatureImage";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -87,6 +88,12 @@ const BulletinCompose = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const confirm = useConfirm();
+  // Signature {26}: drafts are the author's own, so it is the current user's
+  const hasSignature = Boolean(user?.hasSignature);
+  const { url: signatureUrl, error: signatureError } = useSignatureImage(
+    user?.id,
+    hasSignature,
+  );
   const [template, setTemplate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -284,7 +291,6 @@ const BulletinCompose = () => {
       : "Theo giờ ảnh",
     "field.imageTime": "Tự lấy theo giờ ảnh",
     "user.fullName": user?.fullName || "—",
-    "user.signature": "Ảnh chữ ký theo tài khoản (tải lên ở bước 3.3)",
   };
 
   // Options of a field taken from another field's chosen items
@@ -509,7 +515,12 @@ const BulletinCompose = () => {
                   userFullName: user?.fullName,
                   bulletinNumber: null, // given when issued (steps 5.1, 5.2)
                 })}
-                signatureText="Ảnh chữ ký theo tài khoản (tải lên ở bước 3.3)"
+                signatureUrl={signatureUrl}
+                signatureText={
+                  !hasSignature
+                    ? "Chưa có chữ ký"
+                    : signatureError || "Đang tải chữ ký…"
+                }
               />
             </aside>
           </div>
