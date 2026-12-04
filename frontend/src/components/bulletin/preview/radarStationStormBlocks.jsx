@@ -12,6 +12,8 @@ export const IMAGE_RATIO = 115 / 99;
 // with the placeholders {1}-{28} filled from texts. Pages break only between
 // blocks (spec "Ngắt trang"); spaceBeforePt is dropped at the top of a page.
 // imageHeightMm: height of the radar image (its width keeps the ratio).
+// imageUrl: the radar picture (blob URL), or null; imageText: shown in its
+// place while there is no picture.
 // signatureUrl: the author's signature picture (blob URL), or null;
 // signatureText: shown in its place while there is no picture.
 const radarStationStormBlocks = ({
@@ -19,6 +21,8 @@ const radarStationStormBlocks = ({
   signatureUrl,
   signatureText,
   imageHeightMm,
+  imageUrl,
+  imageText,
 }) => {
   const s = (n, props) => <Slot texts={texts} n={n} {...props} />;
   const hasCommunes = Boolean(texts[21]);
@@ -78,18 +82,32 @@ const radarStationStormBlocks = ({
     {
       key: "image",
       spaceBeforePt: 6,
-      // Radar image {28} with its caption (phase 3 puts the real picture)
+      // Radar image {28} with its caption. The frame keeps the template's
+      // ratio; a picture of another shape fits inside it (cropping to the
+      // ratio comes in step 3.5)
       node: (
         <div className="flex flex-col items-center">
-          <div
-            className="flex items-center justify-center border border-dashed border-slate-400 bg-slate-50 px-[4mm] text-center font-sans text-[10pt] text-slate-500"
-            style={{
-              height: `${imageHeightMm}mm`,
-              width: `${imageHeightMm * IMAGE_RATIO}mm`,
-            }}
-          >
-            Ảnh ra đa {"{28}"}: dán, tải lên hoặc chụp bản đồ (giai đoạn 3)
-          </div>
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt="Ảnh ra đa"
+              className="object-contain"
+              style={{
+                height: `${imageHeightMm}mm`,
+                width: `${imageHeightMm * IMAGE_RATIO}mm`,
+              }}
+            />
+          ) : (
+            <div
+              className="flex items-center justify-center border border-dashed border-slate-400 bg-slate-50 px-[4mm] text-center font-sans text-[10pt] text-slate-500"
+              style={{
+                height: `${imageHeightMm}mm`,
+                width: `${imageHeightMm * IMAGE_RATIO}mm`,
+              }}
+            >
+              {imageText}
+            </div>
+          )}
           <p className="text-center leading-[1.5] italic">
             (Ảnh Ra đa lúc {s(15)}h{s(16)} ngày {s(17)} tháng {s(18)} năm{" "}
             {s(19)})

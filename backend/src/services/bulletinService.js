@@ -1,4 +1,67 @@
 import poolApp from "../../libs/dbWebApp.js";
+import {
+  deleteImage,
+  imageExists,
+  imagePath,
+  isSavedImageName,
+} from "../middleware/uploadMiddleware.js";
+
+// Height of a bulletin image in mm (frontend BulletinPreview): at least 6 cm,
+// at most what keeps the 11.5 x 9.9 ratio inside the 165 mm text width
+const IMAGE_HEIGHT_MM = { min: 60, max: 142 };
+
+/**
+ * Shape check of an image field value: null (no image yet) or
+ * { fileName, heightMm }. Returns an error message, or null when it is OK.
+ */
+const checkImageValue = (field, value) => {
+  if (value === null) return null;
+  const isObject = typeof value === "object" && !Array.isArray(value);
+  const keys = isObject ? Object.keys(value).sort().join(",") : "";
+  if (
+    keys !== "fileName,heightMm" ||
+    !isSavedImageName(value.fileName) ||
+    !Number.isInteger(value.heightMm) ||
+    value.heightMm < IMAGE_HEIGHT_MM.min ||
+    value.heightMm > IMAGE_HEIGHT_MM.max
+  ) {
+    return `Trường "${field.label}" không hợp lệ`;
+  }
+  return null;
+};
+
+/** File names of the images a draft's fieldValues point to. */
+export const imageFileNames = (fields, fieldValues) =>
+  fields
+    .filter((field) => field.type === "image")
+    .map((field) => fieldValues?.[field.key]?.fileName)
+    .filter(isSavedImageName);
+
+/**
+ * Every image of the draft must be a file the author uploaded (their own
+ * folder). Returns an error message, or null when all are there.
+ */
+export const checkDraftImages = async (fields, fieldValues, authorId) => {
+  for (const fileName of imageFileNames(fields, fieldValues)) {
+    if (!(await imageExists("radar-images", authorId, fileName))) {
+      return "Không tìm thấy ảnh ra đa đã tải lên, hãy chọn lại ảnh";
+    }
+  }
+  return null;
+};
+
+/**
+ * Delete the author's image files that are no longer used (after a draft
+ * changed its image or was deleted). Errors are only logged: the draft is
+ * already saved, a file left behind does no harm.
+ */
+export const deleteUnusedImages = async (authorId, fileNames) => {
+  for (const fileName of fileNames) {
+    await deleteImage(imagePath("radar-images", authorId, fileName)).catch(
+      (error) => console.error("Lỗi khi xóa ảnh ra đa cũ", error),
+    );
+  }
+};
 
 // Columns read back for a bulletin (fixed text, never user input)
 const BULLETIN_COLUMNS = `id, template_id, organization_id, author_id, status,
@@ -57,6 +120,10 @@ export const checkDraftFieldValues = (fields, fieldValues) => {
     if (field.autoFill && !field.editable) {
       return `Trường "${field.label}" do hệ thống tự điền, không được gửi lên`;
     }
+    if (field.type === "image") {
+      const error = checkImageValue(field, fieldValues[key]);
+      if (error) return error;
+    }
   }
   return null;
 };
@@ -101,13 +168,15 @@ export const updateMyDraft = async (id, authorId, fieldValues) => {
 
 /**
  * Delete one of the author's drafts.
- * Returns true if a row was deleted, false if it is not their draft.
+ * Returns the deleted row (to clean up its images), or null if it is not
+ * their draft.
  */
 export const deleteMyDraft = async (id, authorId) => {
   const result = await poolApp.query(
     `DELETE FROM bulletins
-     WHERE id = $1 AND author_id = $2 AND status = 'DRAFT'`,
+     WHERE id = $1 AND author_id = $2 AND status = 'DRAFT'
+     RETURNING ${BULLETIN_COLUMNS}`,
     [id, authorId],
   );
-  return result.rowCount > 0;
+  return result.rows[0] ?? null;
 };

@@ -6,9 +6,8 @@ import React, {
   useState,
 } from "react";
 import { AlertTriangle } from "lucide-react";
-import radarStationStormBlocks, {
-  IMAGE_RATIO,
-} from "./radarStationStormBlocks";
+import radarStationStormBlocks from "./radarStationStormBlocks";
+import { IMAGE_HEIGHT_MM } from "../../../lib/config/bulletinImage";
 
 // Document blocks of each template (by template code)
 const BLOCK_BUILDERS = {
@@ -27,11 +26,12 @@ const PAGE_GAP = 8; // mm between pages on screen
 const MM = 96 / 25.4;
 const PT = 96 / 72;
 
-// Radar image limits (spec "Ngắt trang"): default 9.9 cm high, at least
-// 6 cm high, at most as wide as the text area
-const IMAGE_DEFAULT_MM = 99;
-const IMAGE_MIN_MM = 60;
-const IMAGE_MAX_MM = Math.floor((CONTENT_WIDTH / IMAGE_RATIO) * 10) / 10;
+// Radar image height limits (spec "Ngắt trang")
+const {
+  default: IMAGE_DEFAULT_MM,
+  min: IMAGE_MIN_MM,
+  max: IMAGE_MAX_MM,
+} = IMAGE_HEIGHT_MM;
 
 // At least this many lines on each side of a break inside a paragraph
 // (widow/orphan control)
@@ -96,15 +96,21 @@ const docClass = "font-['Times_New_Roman',Times,serif] text-[14pt] text-black";
 // Preview like the real document (step 2.10): A4 pages with the template's
 // margins, scaled down to fit the column. Close to, not exactly, Word's
 // layout: the PDF preview (phase 4) is the exact one.
+// imageHeightMm / onImageHeightChange: height of the radar image, kept by the
+// compose page (saved with the image in the draft).
 const BulletinPreview = ({
   templateCode,
   texts,
   signatureUrl,
   signatureText,
+  imageUrl,
+  imageText,
+  imageHeightMm,
+  onImageHeightChange,
 }) => {
   const buildBlocks = BLOCK_BUILDERS[templateCode];
-  const [imageHeightMm, setImageHeightMm] = useState(IMAGE_DEFAULT_MM);
-  const [imageDraft, setImageDraft] = useState(String(IMAGE_DEFAULT_MM / 10));
+  // Text in the height box while typing (null = show the current height)
+  const [imageDraft, setImageDraft] = useState(null);
   const [heights, setHeights] = useState(null);
   const [scale, setScale] = useState(1);
   const boxRef = useRef(null);
@@ -113,9 +119,24 @@ const BulletinPreview = ({
   const blocks = useMemo(
     () =>
       buildBlocks
-        ? buildBlocks({ texts, signatureUrl, signatureText, imageHeightMm })
+        ? buildBlocks({
+            texts,
+            signatureUrl,
+            signatureText,
+            imageHeightMm,
+            imageUrl,
+            imageText,
+          })
         : [],
-    [buildBlocks, texts, signatureUrl, signatureText, imageHeightMm],
+    [
+      buildBlocks,
+      texts,
+      signatureUrl,
+      signatureText,
+      imageHeightMm,
+      imageUrl,
+      imageText,
+    ],
   );
 
   // Measure every block when the content changes; store only real changes
@@ -166,7 +187,9 @@ const BulletinPreview = ({
   const handleImageInput = (text) => {
     setImageDraft(text);
     const mm = Math.round(Number(text.replace(",", ".")) * 10);
-    if (mm >= IMAGE_MIN_MM && mm <= IMAGE_MAX_MM) setImageHeightMm(mm);
+    if (mm >= IMAGE_MIN_MM && mm <= IMAGE_MAX_MM && mm !== imageHeightMm) {
+      onImageHeightChange(mm);
+    }
   };
 
   return (
@@ -191,16 +214,18 @@ const BulletinPreview = ({
             step="0.1"
             min={IMAGE_MIN_MM / 10}
             max={IMAGE_MAX_MM / 10}
-            value={imageDraft}
+            value={imageDraft ?? String(imageHeightMm / 10)}
             onChange={(e) => handleImageInput(e.target.value)}
-            onBlur={() => setImageDraft(String(imageHeightMm / 10))}
+            onBlur={() => setImageDraft(null)}
             className="h-9 w-20 rounded-lg border border-gray-200 bg-gray-50 px-2 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100"
           />
           <button
             type="button"
             onClick={() => {
-              setImageHeightMm(IMAGE_DEFAULT_MM);
-              setImageDraft(String(IMAGE_DEFAULT_MM / 10));
+              setImageDraft(null);
+              if (imageHeightMm !== IMAGE_DEFAULT_MM) {
+                onImageHeightChange(IMAGE_DEFAULT_MM);
+              }
             }}
             className="h-9 rounded-lg border border-slate-300 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >

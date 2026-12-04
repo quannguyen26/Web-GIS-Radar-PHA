@@ -25,6 +25,8 @@ import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
 import { notify } from "../lib/notify";
 import { useDraftAutosave } from "../lib/useDraftAutosave";
 import useSignatureImage from "../lib/useSignatureImage";
+import useApiImage from "../lib/useApiImage";
+import { IMAGE_HEIGHT_MM } from "../lib/config/bulletinImage";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -106,6 +108,11 @@ const BulletinCompose = () => {
   // Unsaved content of a new bulletin left in the browser last time
   const [restoreOffer, setRestoreOffer] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Image height while there is no image yet (then it is kept in the image's
+  // value, saved with the draft)
+  const [looseImageHeight, setLooseImageHeight] = useState(
+    IMAGE_HEIGHT_MM.default,
+  );
 
   // The first save created the draft: move to its address (no reload)
   const handleCreated = useCallback(
@@ -209,6 +216,24 @@ const BulletinCompose = () => {
       }
       return nextTouched;
     });
+  };
+
+  // Radar image {28}: the template's image field and its value
+  // ({ fileName, heightMm } or empty)
+  const imageField = template?.fields.find((f) => f.type === "image");
+  const imageValue = imageField ? values[imageField.key] : null;
+  const imageHeightMm = imageValue?.heightMm ?? looseImageHeight;
+  const { url: imageUrl, error: imageError } = useApiImage(
+    imageValue?.fileName
+      ? `/uploads/radar-images/${imageValue.fileName}`
+      : null,
+    "Không tải được ảnh ra đa.",
+  );
+
+  // "Cao ảnh" in the preview: saved with the image, if there is one
+  const handleImageHeightChange = (heightMm) => {
+    if (imageValue) handleChange(imageField.key, { ...imageValue, heightMm });
+    else setLooseImageHeight(heightMm);
   };
 
   // Put back the unsaved content of last time, and save it
@@ -329,6 +354,7 @@ const BulletinCompose = () => {
           onChange={(newValue) => handleChange(field.key, newValue)}
           autoText={autoTexts[field.autoFill]}
           emptyHint={emptyHint}
+          imageHeightMm={imageHeightMm}
         />
       </div>
     );
@@ -521,6 +547,14 @@ const BulletinCompose = () => {
                     ? "Chưa có chữ ký"
                     : signatureError || "Đang tải chữ ký…"
                 }
+                imageUrl={imageUrl}
+                imageText={
+                  !imageValue
+                    ? "Ảnh ra đa: dán (Ctrl+V) hoặc tải lên ở mục 2"
+                    : imageError || "Đang tải ảnh ra đa…"
+                }
+                imageHeightMm={imageHeightMm}
+                onImageHeightChange={handleImageHeightChange}
               />
             </aside>
           </div>

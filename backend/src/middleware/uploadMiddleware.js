@@ -1,6 +1,6 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, unlink, writeFile } from "node:fs/promises";
 import multer from "multer";
 
 const MB = 1024 * 1024;
@@ -90,5 +90,25 @@ export const deleteImage = async (relativePath) => {
     await unlink(fullPath);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
+  }
+};
+
+// Name of a saved image: the random UUID saveImage gives, plus its type
+const SAVED_IMAGE_NAME =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg)$/;
+export const isSavedImageName = (fileName) =>
+  typeof fileName === "string" && SAVED_IMAGE_NAME.test(fileName);
+
+// Relative path of a user's saved image (fileName must pass isSavedImageName)
+export const imagePath = (kind, userId, fileName) =>
+  path.posix.join(kind, String(userId), fileName);
+
+/** True when the file of a user's saved image is on disk. */
+export const imageExists = async (kind, userId, fileName) => {
+  try {
+    await access(resolveUploadPath(imagePath(kind, userId, fileName)));
+    return true;
+  } catch {
+    return false;
   }
 };

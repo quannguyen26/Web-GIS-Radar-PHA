@@ -4,7 +4,10 @@ import {
 } from "../services/bulletinTemplateService.js";
 import {
   checkDraftFieldValues,
+  checkDraftImages,
   createDraft,
+  deleteUnusedImages,
+  imageFileNames,
   deleteMyDraft,
   findMyDraft,
   listMyDrafts,
@@ -40,6 +43,14 @@ export const createBulletinDraft = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Bản nháp phải có ít nhất một trường" });
+    }
+    const imageError = await checkDraftImages(
+      template.fields,
+      fieldValues,
+      req.user.id,
+    );
+    if (imageError) {
+      return res.status(400).json({ message: imageError });
     }
 
     const draft = await createDraft({
@@ -109,7 +120,9 @@ export const updateBulletinDraft = async (req, res) => {
 
     // template_id is a foreign key, so the template always exists
     const template = await findTemplateById(draft.template_id);
-    const error = checkDraftFieldValues(template.fields, fieldValues);
+    const error =
+      checkDraftFieldValues(template.fields, fieldValues) ||
+      (await checkDraftImages(template.fields, fieldValues, req.user.id));
     if (error) {
       return res.status(400).json({ message: error });
     }
@@ -119,6 +132,13 @@ export const updateBulletinDraft = async (req, res) => {
     if (!updated) {
       return res.status(404).json({ message: "Không tìm thấy bản nháp" });
     }
+
+    // Image replaced or removed: delete the old file
+    const kept = imageFileNames(template.fields, fieldValues);
+    const dropped = imageFileNames(template.fields, draft.field_values).filter(
+      (fileName) => !kept.includes(fileName),
+    );
+    await deleteUnusedImages(req.user.id, dropped);
     return res.status(200).json(toBulletinDTO(updated));
   } catch (error) {
     console.error("Lỗi khi gọi updateBulletinDraft", error);
@@ -139,6 +159,13 @@ export const deleteBulletinDraft = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Không tìm thấy bản nháp" });
     }
+
+    // Its images go with it
+    const template = await findTemplateById(deleted.template_id);
+    await deleteUnusedImages(
+      req.user.id,
+      imageFileNames(template.fields, deleted.field_values),
+    );
     return res.status(200).json({ message: "Đã xóa bản nháp" });
   } catch (error) {
     console.error("Lỗi khi gọi deleteBulletinDraft", error);

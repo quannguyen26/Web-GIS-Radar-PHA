@@ -7,6 +7,7 @@ import TimeField from "./TimeField";
 import ReadOnlyField from "./ReadOnlyField";
 import DirectionField from "./DirectionField";
 import CommunesField from "./CommunesField";
+import ImageField from "./ImageField";
 
 // Control for each field "type" in fields.json
 const CONTROLS = {
@@ -18,16 +19,13 @@ const CONTROLS = {
   datetime: TimeField,
   direction: DirectionField,
   communes: CommunesField,
-};
-
-// Types whose control is built in a later step of the roadmap
-const LATER_STEPS = {
-  image: "Dán, tải lên hoặc chụp bản đồ: làm ở giai đoạn 3",
+  image: ImageField,
 };
 
 // One form field, picked by the field's type.
 // autoText: what a system-filled field shows (e.g. "Cấp khi ban hành").
 // emptyHint: for a multi select with nothing to choose from yet.
+// imageHeightMm: height the preview shows the image at (image fields).
 const BulletinField = ({
   field,
   value,
@@ -35,15 +33,12 @@ const BulletinField = ({
   onChange,
   autoText,
   emptyHint,
+  imageHeightMm,
 }) => {
   // Filled by the system: the author only sees what it will be
   if (field.autoFill && !field.editable) {
     return <ReadOnlyField label={field.label} text={autoText ?? "Tự điền"} />;
   }
-  if (LATER_STEPS[field.type]) {
-    return <ReadOnlyField label={field.label} text={LATER_STEPS[field.type]} />;
-  }
-
   // Templates before v3 have no province list for this field (spec 2.11)
   if (field.type === "communes" && !field.provinces) {
     return (
@@ -70,6 +65,7 @@ const BulletinField = ({
       error={error}
       onChange={onChange}
       emptyHint={emptyHint}
+      heightMm={imageHeightMm}
     />
   );
 };
