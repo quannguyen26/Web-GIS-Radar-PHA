@@ -196,7 +196,9 @@ Bản tin thường sang trang 2 (phần sau ảnh dài hơn chỗ còn lại c�
   tối đa 16,5 cm (vùng chữ), cao tối thiểu 6 cm; mặc định 11,5 × 9,9 cm như mẫu. Cỡ ảnh lưu cùng
   bản nháp và dùng khi sinh docx/pdf.
   - Bước 2.10: bản xem trước có ô "Cao ảnh" cho khung giữ chỗ (chưa lưu).
-  - Bước 3.4/3.5: núm kéo giữ tỉ lệ trên ảnh thật, lưu vào dữ liệu ảnh.
+  - Bước 3.4 (xong 04/12/2026): "Cao ảnh" lưu cùng ảnh trong nháp (`{ fileName, heightMm }`, 60–142 mm).
+  - Khung ảnh luôn theo tỉ lệ mẫu 11,5 × 9,9 (chốt 04/12/2026): khi sinh docx/pdf, ảnh được ép vào
+    khung này, giống bản xem trước. Ảnh dán/tải lên khác tỉ lệ được đặt vừa trong khung.
 - File docx mẫu (bước 4.1) đặt các quy tắc tương ứng: các đoạn không ngắt giữa đoạn (keep lines
   together), trừ "Dự báo" (chỉ bật widow/orphan control); ảnh dính chú thích, "Đề nghị" và "Tin phát lúc" dính bảng chữ ký (keep with next);
   hàng bảng không cắt đôi.
@@ -228,6 +230,9 @@ Bản tin thường sang trang 2 (phần sau ảnh dài hơn chỗ còn lại c�
 
 - **Dán** từ clipboard hoặc **tải file** lên: dùng cho ảnh chụp từ phần mềm quan trắc.
 - **Chụp bản đồ web**: chụp đúng phần đang hiển thị (sản phẩm MAX, nền, ranh giới, thang màu, nhãn giờ) rồi kéo khung để cắt.
+- Cắt ảnh bằng khung kéo (chốt 04/12/2026): bước 3.5 gộp vào 3.7, chỉ làm cho ảnh chụp từ bản đồ;
+  khung cắt khóa theo tỉ lệ mẫu 11,5 × 9,9. Ảnh dán/tải lên không cắt trong web: người soạn tự
+  khoanh vùng khi chụp màn hình (Win+Shift+S) rồi Ctrl+V.
 - Rủi ro chưa kiểm tra: trình duyệt chỉ đọc lại được ảnh bản đồ khi GeoServer và nền ArcGIS cho phép (CORS). Phương án thay thế là tính năng chụp tab của trình duyệt, luôn chạy nhưng mỗi lần chụp phải cấp quyền. Sẽ thử ở bước đầu của phần ảnh.
 
 ## 6. Khi server lỗi
@@ -308,5 +313,5 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 ## 11. Việc còn mở
 
 - ~~Lớp `radar:all_new_meger_sub_district` có thuộc tính tên tỉnh hay không~~: đã kiểm tra 02/12/2026, có (`tentinh`, `loaitinh`, `loaixa`, `tenxa`); 98 xã của 6 tỉnh, tên tỉnh khớp {9}.
-- CORS của GeoServer và nền ArcGIS cho chức năng chụp bản đồ.
+- ~~CORS của GeoServer và nền ArcGIS cho chức năng chụp bản đồ~~: chốt 04/12/2026 (bước 3.6) chụp bằng cách ghép ảnh trên Canvas. ArcGIS cho phép CORS (đã thử). GeoServer: chủ dự án tự bật CORS (header `Access-Control-Allow-Origin`) cho `/geoserver/`; chưa thử được vì máy chủ mất mạng, kiểm tra lại ở bước 3.7. Chỉ bản đồ chụp ảnh tải tile kèm `crossOrigin`, bản đồ chính giữ nguyên.
 - Triển khai production (Nginx, nơi lưu file) chưa rõ.

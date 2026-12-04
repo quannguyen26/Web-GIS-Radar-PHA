@@ -27,6 +27,7 @@ import { useDraftAutosave } from "../lib/useDraftAutosave";
 import useSignatureImage from "../lib/useSignatureImage";
 import useApiImage from "../lib/useApiImage";
 import { IMAGE_HEIGHT_MM } from "../lib/config/bulletinImage";
+import { formatTimestamp, toLocalDatetime } from "../lib/mapCapture";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -189,13 +190,19 @@ const BulletinCompose = () => {
     };
   }, [routeId, draftId, user.id, attach, schedule]);
 
-  const handleChange = (key, newValue) => {
-    const next = { ...values, [key]: newValue };
-    // A field whose options come from this one (Tỉnh có Zmax from Tỉnh có
-    // mưa dông) drops the items that are no longer offered
+  // Change several fields at once: changes = { key: newValue, ... }
+  const handleChanges = (changes) => {
+    const next = { ...values, ...changes };
+    const changedKeys = Object.keys(changes);
+    // A field whose options come from a changed one (Tỉnh có Zmax from Tỉnh
+    // có mưa dông) drops the items that are no longer offered
     for (const field of template.fields) {
-      if (field.optionsFrom === key && Array.isArray(next[field.key])) {
-        const offered = Array.isArray(newValue) ? newValue : [];
+      if (
+        changedKeys.includes(field.optionsFrom) &&
+        Array.isArray(next[field.key])
+      ) {
+        const source = next[field.optionsFrom];
+        const offered = Array.isArray(source) ? source : [];
         next[field.key] = next[field.key].filter((item) =>
           offered.includes(item),
         );
@@ -205,18 +212,23 @@ const BulletinCompose = () => {
     setRestoreOffer(null); // typing means starting over
     schedule(next, hasRealInput(next, startValues));
     setTouched((prev) => {
-      const nextTouched = { ...prev, [key]: true };
-      // Fields with a rule against this one are checked again too, so an
-      // auto-filled issue time shows its error when the image time moves
+      const nextTouched = { ...prev };
+      for (const key of changedKeys) nextTouched[key] = true;
+      // Fields with a rule against a changed one are checked again too, so
+      // an auto-filled issue time shows its error when the image time moves
       for (const field of template.fields) {
-        const dependsOnKey = (field.rules || []).some((r) => r.field === key);
-        if (dependsOnKey && !isEmpty(values[field.key])) {
+        const dependsOnChange = (field.rules || []).some((r) =>
+          changedKeys.includes(r.field),
+        );
+        if (dependsOnChange && !isEmpty(values[field.key])) {
           nextTouched[field.key] = true;
         }
       }
       return nextTouched;
     });
   };
+
+  const handleChange = (key, newValue) => handleChanges({ [key]: newValue });
 
   // Radar image {28}: the template's image field and its value
   // ({ fileName, heightMm } or empty)
@@ -229,6 +241,26 @@ const BulletinCompose = () => {
       : null,
     "Không tải được ảnh ra đa.",
   );
+
+  // Picture captured from the map (step 3.7): the image, and the fields
+  // filled from its time ("image.capturedTime": Giờ ảnh), always replaced
+  // so they match the picture (chosen 04/12/2026)
+  const handleImageCapture = (imageValue, timestamp) => {
+    const changes = { [imageField.key]: imageValue };
+    const timeFields = template.fields.filter(
+      (f) => f.autoFill === "image.capturedTime",
+    );
+    for (const field of timeFields) {
+      changes[field.key] = toLocalDatetime(timestamp);
+    }
+    handleChanges(changes);
+    const { clock, date } = formatTimestamp(timestamp);
+    notify.success(
+      timeFields.length > 0
+        ? `Đã thêm ảnh ra đa và điền giờ ảnh ${clock} ngày ${date}`
+        : "Đã thêm ảnh ra đa",
+    );
+  };
 
   // "Cao ảnh" in the preview: saved with the image, if there is one
   const handleImageHeightChange = (heightMm) => {
@@ -355,6 +387,7 @@ const BulletinCompose = () => {
           autoText={autoTexts[field.autoFill]}
           emptyHint={emptyHint}
           imageHeightMm={imageHeightMm}
+          onImageCapture={handleImageCapture}
         />
       </div>
     );

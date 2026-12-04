@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, ImageUp, Loader2, Map as MapIcon, X } from "lucide-react";
-import api from "../../lib/api";
 import { notify } from "../../lib/notify";
 import useApiImage from "../../lib/useApiImage";
 import { useConfirm } from "../../context/ConfirmContext";
+import { RADAR_IMAGE_TYPES } from "../../lib/config/bulletinImage";
 import {
-  RADAR_IMAGE_MAX_BYTES,
-  RADAR_IMAGE_TYPES,
-} from "../../lib/config/bulletinImage";
+  checkRadarImageFile,
+  uploadRadarImage,
+} from "../../lib/radarImageUpload";
 import FieldShell from "./FieldShell";
+import MapCaptureDialog from "./MapCaptureDialog";
 
 const buttonClass =
   "inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-300 bg-white px-3.5 text-[13px] font-semibold text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800";
@@ -27,13 +28,15 @@ const imageFileOf = (files) =>
   null;
 
 // Radar image box (step 3.4): paste with Ctrl+V anywhere on the page, click
-// the box to choose a file, or drop one on it; × removes the picture. The picture is uploaded at once (POST
-// /api/uploads/radar-images); the value is { fileName, heightMm }.
+// the box to choose a file, or drop one on it; × removes the picture. The
+// picture is uploaded at once (POST /api/uploads/radar-images); the value is
+// { fileName, heightMm }. "Chụp từ bản đồ" (step 3.7) opens the map capture
+// dialog; onCapture(value, timestamp) then sets the image and its time.
 // heightMm: the height the preview shows now, kept for a new picture.
-// Map capture comes in step 3.7, cropping in step 3.5.
-const ImageField = ({ field, value, error, onChange, heightMm }) => {
+const ImageField = ({ field, value, error, onChange, heightMm, onCapture }) => {
   const confirm = useConfirm();
   const [isUploading, setIsUploading] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const inputRef = useRef(null);
   const fileName = value?.fileName ?? null;
@@ -45,33 +48,24 @@ const ImageField = ({ field, value, error, onChange, heightMm }) => {
   // Latest props for the page-wide paste listener, which is added once
   const latest = useRef(null);
   useEffect(() => {
-    latest.current = { value, onChange, heightMm, isUploading };
+    latest.current = { value, onChange, heightMm, isUploading, isCapturing };
   });
 
   const uploadFile = async (file) => {
     const current = latest.current;
     if (!file || current.isUploading) return;
-    // Quick checks for a clear message; the backend checks the real content
-    if (!RADAR_IMAGE_TYPES.includes(file.type)) {
-      notify.error("Chỉ nhận ảnh PNG hoặc JPG");
-      return;
-    }
-    if (file.size > RADAR_IMAGE_MAX_BYTES) {
-      notify.error("Ảnh không được lớn hơn 5 MB");
+    const fileError = checkRadarImageFile(file);
+    if (fileError) {
+      notify.error(fileError);
       return;
     }
 
-    const form = new FormData();
-    form.append("image", file);
     setIsUploading(true);
     try {
-      const res = await api.post("/uploads/radar-images", form, {
-        // Not JSON: the browser sets multipart/form-data with its boundary
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const newName = await uploadRadarImage(file);
       // The draft's next save deletes the old file on the server
       current.onChange({
-        fileName: res.data.fileName,
+        fileName: newName,
         heightMm: current.value?.heightMm ?? current.heightMm,
       });
       notify.success("Đã thêm ảnh ra đa");
@@ -90,7 +84,7 @@ const ImageField = ({ field, value, error, onChange, heightMm }) => {
     const handlePaste = (e) => {
       const data = e.clipboardData;
       const file = imageFileOf(data?.files);
-      if (!file) return;
+      if (!file || latest.current.isCapturing) return;
       if (isTextTarget(e.target) && data.types.includes("text/plain")) return;
       e.preventDefault();
       uploadFile(file);
@@ -188,8 +182,8 @@ const ImageField = ({ field, value, error, onChange, heightMm }) => {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled
-              title="Làm ở bước 3.7"
+              onClick={() => setIsCapturing(true)}
+              disabled={isUploading}
               className={buttonClass}
             >
               <MapIcon size={16} />
@@ -203,6 +197,18 @@ const ImageField = ({ field, value, error, onChange, heightMm }) => {
           </p>
         </div>
       </div>
+      {isCapturing && (
+        <MapCaptureDialog
+          onClose={() => setIsCapturing(false)}
+          onCaptured={({ fileName: newName, timestamp }) => {
+            setIsCapturing(false);
+            onCapture(
+              { fileName: newName, heightMm: value?.heightMm ?? heightMm },
+              timestamp,
+            );
+          }}
+        />
+      )}
     </FieldShell>
   );
 };

@@ -26,6 +26,7 @@ const CONTROLS = {
 // autoText: what a system-filled field shows (e.g. "Cấp khi ban hành").
 // emptyHint: for a multi select with nothing to choose from yet.
 // imageHeightMm: height the preview shows the image at (image fields).
+// onImageCapture(value, timestamp): a picture captured from the map.
 const BulletinField = ({
   field,
   value,
@@ -34,6 +35,7 @@ const BulletinField = ({
   autoText,
   emptyHint,
   imageHeightMm,
+  onImageCapture,
 }) => {
   // Filled by the system: the author only sees what it will be
   if (field.autoFill && !field.editable) {
@@ -66,6 +68,7 @@ const BulletinField = ({
       onChange={onChange}
       emptyHint={emptyHint}
       heightMm={imageHeightMm}
+      onCapture={onImageCapture}
     />
   );
 };
