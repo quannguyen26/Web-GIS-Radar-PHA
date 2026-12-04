@@ -10,6 +10,7 @@ import userRoute from "./routes/userRoute.js";
 import lookupRoute from "./routes/lookupRoute.js";
 import bulletinTemplateRoute from "./routes/bulletinTemplateRoute.js";
 import bulletinRoute from "./routes/bulletinRoute.js";
+import uploadRoute from "./routes/uploadRoute.js";
 import { protectedRoute } from "./middleware/authMiddleware.js";
 
 dotenv.config();
@@ -70,6 +71,7 @@ app.use("/api/users", protectedRoute, userRoute);
 app.use("/api/lookups", protectedRoute, lookupRoute);
 app.use("/api/bulletin-templates", protectedRoute, bulletinTemplateRoute);
 app.use("/api/bulletins", protectedRoute, bulletinRoute);
+app.use("/api/uploads", protectedRoute, uploadRoute);
 
 // Unknown API routes
 app.use("/api", (req, res) => {

@@ -75,7 +75,8 @@ timestamps come from the production GeoServer. The NOTIFY channel must be `radar
   DB_HOST, DB_PORT, PORT, LIMIT_PRODUCTS, ACCESS_TOKEN_SECRET` (server exits at startup if
   `ACCESS_TOKEN_SECRET`/`DB_*` are missing). Optional: `NODE_ENV` (cookie flags), `CORS_ORIGIN`
   (default `http://localhost:5173`), `TRUST_PROXY` (set behind a reverse proxy so rate limiting sees
-  real IPs). `LIMIT_PRODUCTS` is clamped to 1–50, default 12.
+  real IPs), `UPLOAD_DIR` (uploaded images; default `backend/uploads`, gitignored — not served
+  statically). `LIMIT_PRODUCTS` is clamped to 1–50, default 12.
   Frontend: `VITE_API_BASE_URL` (optional, defaults to `/api`). Vite proxies `/api` → `localhost:5001`.
 
 ## Directory layout
@@ -84,9 +85,11 @@ timestamps come from the production GeoServer. The NOTIFY channel must be `radar
 backend/
   libs/              dbGeoserver.js, dbWebApp.js (pools), initPostgresListener.js (LISTEN), SQL.txt (triggers)
   src/server.js      middleware + route mounting
-  src/routes/        authRoute (/api/auth), timesRoute (/api/time), userRoute (/api/users, protected)
+  src/routes/        authRoute (/api/auth), timesRoute (/api/time), userRoute (/api/users, protected),
+                     uploadRoute (/api/uploads, protected)
   src/controllers/   authController, timeController (SSE), userController
   src/middleware/    authMiddleware.js → protectedRoute (Bearer JWT, sets req.user)
+                     uploadMiddleware.js → multer (memory), PNG/JPG check by magic bytes, saveImage/deleteImage
   src/services/      userService.js (user queries + toUserDTO)
 frontend/src/
   pages/             DashBoard (/), Login (/login), NotFound (*)

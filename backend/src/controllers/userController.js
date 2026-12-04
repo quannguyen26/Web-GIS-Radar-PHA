@@ -7,10 +7,12 @@ import {
   listUsers as listUsersFromDb,
   setUserActive as setUserActiveInDb,
   setUserPasswordHash,
+  setUserSignaturePath,
   toUserDTO,
   updateUserFields,
 } from "../services/userService.js";
 import { canAccessOrganization } from "../middleware/authMiddleware.js";
+import { deleteImage, saveImage } from "../middleware/uploadMiddleware.js";
 
 const isPositiveInteger = (value) => {
   const n = Number(value);
@@ -354,6 +356,61 @@ export const resetUserPassword = async (req, res) => {
     return res.status(200).json({ message: "Đã đặt lại mật khẩu" });
   } catch (error) {
     console.error("Lỗi khi gọi resetUserPassword", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// Middleware for PUT /api/users/:id/signature, placed BEFORE the file is read.
+// Allowed: the user themself (ADMIN or USER: bulletin authors), or whoever may
+// manage the target (canManageUser). Sets req.signatureTarget (raw DB row).
+export const loadSignatureTarget = async (req, res, next) => {
+  try {
+    const isSelf = String(req.params.id) === String(req.user.id);
+    if (isSelf && !["ADMIN", "USER"].includes(req.user.roleCode)) {
+      return res.status(403).json({ message: "Tài khoản này không cần chữ ký" });
+    }
+
+    const target = isSelf
+      ? await findUserById(req.user.id)
+      : await loadManageableUser(req, res); // sends 400/404/403 itself
+    if (!target) {
+      if (!res.headersSent) {
+        res.status(404).json({ message: "Không tìm thấy người dùng" });
+      }
+      return;
+    }
+
+    req.signatureTarget = target;
+    next();
+  } catch (error) {
+    console.error("Lỗi khi kiểm tra quyền thay chữ ký", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// PUT /api/users/:id/signature  multipart field "image" (PNG, ≤ 1 MB)
+// Runs after loadSignatureTarget and signatureUpload (see userRoute.js)
+export const uploadSignature = async (req, res) => {
+  try {
+    const target = req.signatureTarget;
+    const { relativePath } = await saveImage({
+      kind: "signatures",
+      userId: target.id,
+      buffer: req.file.buffer,
+      type: req.file.imageType,
+    });
+    await setUserSignaturePath(target.id, relativePath);
+
+    // Remove the old file only after the DB points to the new one;
+    // if that fails, the new signature is still saved (a stray file stays)
+    if (target.signature_path) {
+      await deleteImage(target.signature_path).catch((error) =>
+        console.error("Không xóa được file chữ ký cũ", error),
+      );
+    }
+    return res.status(200).json({ message: "Đã lưu chữ ký" });
+  } catch (error) {
+    console.error("Lỗi khi lưu chữ ký", error);
     return res.status(500).json({ message: "Lỗi hệ thống" });
   }
 };

@@ -24,3 +24,6 @@ deploy
 *.sln
 *.sw?
 .env
+
+# Uploaded images (radar images, signatures)
+backend/uploads/

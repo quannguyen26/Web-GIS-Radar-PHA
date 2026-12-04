@@ -3,7 +3,7 @@ import poolApp from "../../libs/dbWebApp.js";
 // Base query: user joined with role, organization and title lookups
 const USER_DETAILS_SELECT = `
   SELECT u.id, u.username, u.password_hash, u.full_name, u.email, u.phone,
-         u.active, u.last_login,
+         u.active, u.last_login, u.signature_path,
          t.id AS title_id, t.name AS title_name,
          r.id AS role_id, r.code AS role_code, r.name AS role_name,
          o.id AS organization_id, o.name AS organization_name,
@@ -84,6 +84,14 @@ export const setUserActive = async (id, active) => {
   await poolApp.query(
     "UPDATE users SET active = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
     [active, id],
+  );
+};
+
+/** Store the signature path (relative to UPLOAD_DIR) of a user. */
+export const setUserSignaturePath = async (id, signaturePath) => {
+  await poolApp.query(
+    "UPDATE users SET signature_path = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
+    [signaturePath, id],
   );
 };
 
