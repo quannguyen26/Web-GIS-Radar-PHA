@@ -351,7 +351,7 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 
 | Nhu cầu | Dự kiến |
 |---|---|
-| Điền dữ liệu và ảnh vào docx | Thư viện điền mẫu docx phía backend |
+| Điền dữ liệu và ảnh vào docx | **`easy-template-x`** (MIT), chốt 05/12/2026, bước 4.2. Chỗ điền viết `{tên}`; đoạn tùy chọn `{#tên}…{/tên}`; ảnh ra đa và chữ ký là ảnh giữ chỗ trong file mẫu, ghi `{tên}` ở Alt Text, khi sinh file thì thay ảnh thật, đổi cỡ theo "Cao ảnh". Không chọn `docxtemplater` (chèn ảnh trả phí) và `docx-templates` (chạy JavaScript trong file mẫu, thừa cho nhu cầu) |
 | Chuyển docx sang pdf | LibreOffice chạy nền, cài trên server Ubuntu và trên máy dev Windows |
 | Gửi mail | Thư viện SMTP phía backend |
 | Nhận file tải lên | Thư viện upload phía backend; nâng giới hạn dung lượng riêng cho API ảnh |
