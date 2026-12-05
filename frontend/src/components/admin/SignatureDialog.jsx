@@ -1,12 +1,16 @@
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
+import useEscapeKey from "../../lib/useEscapeKey";
 import SignatureCard from "../account/SignatureCard";
 
 // Modal for an admin to view / replace another user's signature (step 3.3).
 // Same card as on the account page; the backend checks the permission.
-const SignatureDialog = ({ user, onClose, onUploaded }) =>
+// Escape closes it, like the × button.
+const SignatureDialog = ({ user, onClose, onUploaded }) => {
+  useEscapeKey(onClose);
+
   // Portal into <body>, like the other admin dialogs (see ResetPasswordDialog)
-  createPortal(
+  return createPortal(
     <div
       className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
       role="dialog"
@@ -40,5 +44,6 @@ const SignatureDialog = ({ user, onClose, onUploaded }) =>
     </div>,
     document.body,
   );
+};
 
 export default SignatureDialog;

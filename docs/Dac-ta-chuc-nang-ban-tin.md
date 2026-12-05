@@ -15,7 +15,9 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 
 **Để sau, nhưng thiết kế phải chừa chỗ**
 
-- Bản tin Đài tỉnh (mẫu chưa hoàn thiện; tất cả đài tỉnh dùng chung một mẫu, chỉ khác tên tỉnh).
+- Bản tin Đài tỉnh: tất cả đài tỉnh dùng chung một mẫu, chỉ khác thông tin đơn vị. Đã thảo luận
+  ngày 04/12/2026 (ghi ở "Mẫu Đài tỉnh", mục 4) nhưng **tạm dừng** ngày 05/12/2026 vì chủ dự án còn
+  cần nghiên cứu thêm; làm tiếp theo lộ trình bản tin Trạm.
 - Quy trình phê duyệt trước khi ban hành.
 
 **Không làm**
@@ -29,6 +31,7 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 | Vấn đề | Quyết định |
 |---|---|
 | Ban hành | User tự ban hành, không qua duyệt |
+| Chức danh được soạn (chốt 04/12/2026) | Trạm ra đa: chỉ Quan trắc viên (`QTV`); Đài tỉnh: chỉ Dự báo viên (`DBV`). Áp dụng cho cả ADMIN và USER |
 | Người chịu trách nhiệm | Mỗi bản tin một người, là người soạn |
 | Chữ ký {26} | Ảnh PNG gắn theo tài khoản; user tự tải lên, Admin đơn vị thay được; chưa có thì không ban hành được |
 | Số bản tin {1} | Đếm chung cả đơn vị, reset 1/1 hằng năm, cấp lúc ban hành; Admin đơn vị đặt số khởi đầu |
@@ -68,6 +71,11 @@ Vai trò đang có trong bảng `roles`: `SYSTEM_ADMIN`, `ADMIN`, `USER`. Đơn 
 | Xem bản nháp | Không | Chỉ của mình | Chỉ của mình |
 
 Khách (chưa đăng nhập): chỉ xem nội dung bản tin đã ban hành trên web; không tải docx/pdf, không thấy ảnh chữ ký, không xem bản nháp.
+
+Chức danh (chốt 04/12/2026): "Soạn và ban hành bản tin" ở bảng trên còn đòi chức danh đúng loại
+đơn vị: Trạm ra đa cần `QTV`, Đài tỉnh cần `DBV`, áp dụng cho cả ADMIN và USER. Hiện quy tắc này
+đã đúng sẵn: `titles.organization_type` (file `002`) chỉ cho gắn `QTV` với Trạm, `DBV` với Đài tỉnh,
+và chỉ có hai chức danh này. Chỉ cần thêm kiểm tra ở API khi sau này có chức danh khác (ví dụ lãnh đạo).
 
 Chi tiết quản lý user (chốt 20/11/2026, bước 1.5):
 
@@ -210,6 +218,57 @@ Bản tin thường sang trang 2 (phần sau ảnh dài hơn chỗ còn lại c�
 - Tên file: `PDIN_DONG_20260928_01h20.docx` (và `.pdf`); phút theo bước 5, ví dụ `01h25`. Loại là `MLDR` khi {5} có chứa "DIỆN RỘNG" (không phân biệt hoa thường, kể cả câu gõ tay), còn lại là `DONG` (chốt 01/12/2026).
 - Tiêu đề mail: `28.09.2026 - Bản tin cảnh báo mưa dông. RĐPĐ-913`. Khi gửi lại thêm ` (gửi lại)` ở cuối.
 
+### Mẫu Đài tỉnh (thảo luận 04/12/2026, tạm dừng 05/12/2026)
+
+> Tạm dừng: các điểm dưới đây là kết quả thảo luận, dùng lại khi làm tiếp. Còn mở: nguồn danh sách
+> xã của từng tỉnh (lớp xã gộp chưa đủ), câu nguồn ảnh khi chụp từ web, câu hiện tượng ở mục 2 có
+> theo mục 1 không, tên viết tắt của đài trong tiêu đề mail, quy tắc ngắt trang.
+
+Nguồn: `docs/mau/SOLA_DONG_20260917_1130 (Mẫu tỉnh Đài Tỉnh).docx` (có chú giải {1}–{18}) và bản
+chuẩn `docs/mau/SOLA_DONG_20261118_1545.pdf`. Mọi Đài tỉnh dùng chung mẫu này; phần khác nhau lấy
+từ đơn vị. Loại đơn vị `PROVINCIAL_STATION`, người soạn là Dự báo viên.
+
+Phần cố định và phần lấy từ đơn vị:
+
+- Đầu trang trái: "ĐÀI KHÍ TƯỢNG THỦY VĂN BẮC BỘ" (chung mọi đài) / "ĐÀI KHÍ TƯỢNG THỦY VĂN" /
+  "TỈNH <TÊN TỈNH>" (tên tỉnh của đơn vị, in hoa; chú giải ghi nhầm là {1}).
+- "Số: DONG-{1}/{2}/<mã>", ví dụ `DONG-784/15h45/SOLA`; `<mã>` là mã tên file của đơn vị.
+- "<địa danh>, ngày {3} tháng {4} năm {5}"; địa danh lấy từ đơn vị (`Sơn La`).
+- Tiêu đề cố định: "TIN CẢNH BÁO DÔNG, LỐC, SÉT, MƯA ĐÁ VÀ MƯA LỚN CỤC BỘ TỈNH <TÊN TỈNH>".
+- Các đoạn cố định: hậu quả của mưa dông, khuyến cáo người dân, "Đề nghị: …". Câu mục 2 "Những
+  vùng mây sau đó phát triển, di chuyển và lan sang …" cố định.
+- Chữ "Dự báo viên" trên chữ ký.
+
+| Trường | Nội dung | Cách nhập |
+|---|---|---|
+| {1} | Số bản tin | Giống Trạm: đếm theo đơn vị, reset 1/1, cấp lúc ban hành |
+| {2} | Giờ phát tin trong số hiệu, dạng `15h45` | Tự lấy theo {14}, {15} |
+| {3}–{5} | Ngày ban hành | Giống Trạm (theo ngày của giờ phát tin) |
+| {6} | "Qua theo dõi" / "Tiếp tục theo dõi" | Chọn một. Tự gợi ý "Tiếp tục theo dõi" khi đơn vị đã ban hành bản tin có giờ phát tin trong vòng 3 giờ trước giờ ảnh; còn lại gợi ý "Qua theo dõi". Người soạn đổi được |
+| — | Hiện tượng ở mục 1, sau chữ "đang" | Chọn câu có sẵn hoặc gõ tay: "phát triển gây ra mưa, mưa rào và có nơi có dông, cục bộ có mưa to" (mặc định) · "gây mưa rào và dông, cục bộ có mưa to" |
+| {7}, {8} | Giờ ảnh, in dạng `15h30'` (có dấu phẩy trên) | Giống giờ ảnh của Trạm, phút tròn chục |
+| {9} | Xã/phường đang có mưa dông | Chọn nhiều, chỉ trong tỉnh của đơn vị; bắt buộc; in theo thứ tự bấm chọn |
+| {10} | Zmax, in dạng `43dBZ.` | Giống Trạm: 30–65, bấm tăng/giảm khi trống bắt đầu từ 40 |
+| {11} | "hiện tại" / "30 phút" | Chọn một, mặc định "hiện tại". Dùng "30 phút" khi mây chưa vào tỉnh |
+| {12} | Xã/phường mây sẽ lan sang | Như {9}; bắt buộc; không trùng xã đã chọn ở {9} |
+| {13} | Cấp độ rủi ro thiên tai | Chọn Cấp 1 (mặc định) hoặc Cấp 2 |
+| {14}, {15} | Giờ phát tin | Giống Trạm: bước 5 phút, sau giờ ảnh, không quá 30 phút |
+| {16}, {17} | Chữ ký, họ tên | Lấy từ tài khoản |
+| {18} | Ảnh ra đa kèm thang màu | Dán, tải lên hoặc chụp bản đồ, giống Trạm. Khi chụp bản đồ, khung mở sẵn ở vị trí tỉnh của đơn vị (như mục Vị trí trong Tùy chọn bản đồ) |
+
+- Chú thích ảnh: "Hình 1: Ảnh radar thời tiết tỉnh <tên tỉnh>", dòng nguồn đổi theo cách lấy ảnh:
+  dán/tải lên thì "(Nguồn: Trung tâm Mạng lưới KTTV Quốc gia, http://hymetnet.gov.vn)"; chụp từ web
+  ra đa Pha Đin thì dùng nguồn khác (câu cụ thể: chưa chốt).
+- Chọn xã: ô tìm theo tên như Trạm, và làm luôn công cụ **vẽ vùng trên bản đồ để chọn xã** (dùng cho
+  cả hai mẫu, bước riêng). Không có "Cả tỉnh".
+- Trình bày: khổ A4, lề và cỡ chữ giống mẫu Trạm (lề trong file docx Đài tỉnh không dùng). Quy tắc
+  ngắt trang: chưa chốt.
+- Tên file: `<mã>_DONG_<yyyymmdd>_<hhmm>`, ví dụ `SOLA_DONG_20261118_1545.docx`; giờ phút viết liền,
+  không có chữ "h" (khác Trạm); ngày 8 ký tự.
+- Tiêu đề mail: `TIN CẢNH BÁO DÔNG, LỐC, SÉT, MƯA ĐÁ VÀ MƯA LỚN CỤC BỘ - Đài KTTV tỉnh Sơn La phát
+  tin ngày 18/11/2026`; khi gửi lại thêm ` (gửi lại)`. Gmail và danh sách nhận riêng từng đài.
+- Dữ liệu đơn vị: SOLA cần bổ sung `place_name` = `Sơn La` (hiện chỉ có `file_code`).
+
 ## 5. Luồng sử dụng
 
 1. Mục **Bản tin** trên Sidebar (hiện đã có nút nhưng chưa hoạt động) mở danh sách bản tin, có lọc theo đơn vị, loại, ngày, người soạn.
@@ -308,7 +367,9 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 5. Ban hành, đánh số, danh sách và tra cứu, sửa và gửi lại.
 6. Gửi Gmail, cấu hình đơn vị.
 7. Bộ làm thủ công và nhập bổ sung.
-8. Mẫu Đài tỉnh.
+8. Mẫu Đài tỉnh (giữ ở cuối; 04/12/2026 đã định làm xen vào, 05/12/2026 hoãn lại). Khi làm: mô tả
+   trường `backend/templates/provincial-station/fields.json`, chọn xã trong một tỉnh, chụp bản đồ
+   mở ở tỉnh của đơn vị, công cụ vẽ vùng để chọn xã.
 
 ## 11. Việc còn mở
 
