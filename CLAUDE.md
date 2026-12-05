@@ -47,7 +47,8 @@ Runtime requirements: PostgreSQL with both databases + `backend/.env`. In dev th
 production GeoServer directly.
 
 Dev environment (confirmed by user, 27/11/2026) — the DB in `backend/.env` depends on the machine:
-- **Home PC:** a **dev** database (its `DB_HOST` is not `localhost`). Writes allowed per the rules below.
+- **Home PC:** a **dev** database on `localhost` (confirmed by owner 05/12/2026; repo at `D:\Web-GIS`).
+  Writes allowed per the rules below.
 - **Office PC:** points straight at the **production** DB (no local PostgreSQL). Never run writes or
   DDL there: give the SQL to the owner, who backs up and runs it himself, only in `webgis_app`
   (never the Geo DB).

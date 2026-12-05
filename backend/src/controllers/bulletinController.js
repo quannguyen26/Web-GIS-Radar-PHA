@@ -2,6 +2,7 @@ import {
   findActiveTemplate,
   findTemplateById,
 } from "../services/bulletinTemplateService.js";
+import { buildBulletinDocx } from "../services/bulletinDocxService.js";
 import {
   checkDraftFieldValues,
   checkDraftImages,
@@ -142,6 +143,41 @@ export const updateBulletinDraft = async (req, res) => {
     return res.status(200).json(toBulletinDTO(updated));
   } catch (error) {
     console.error("Lỗi khi gọi updateBulletinDraft", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// GET /api/bulletins/:id/docx  One of the caller's own drafts as a Word file
+// (fields not filled yet print "…"). Someone else's draft gets 404.
+export const downloadBulletinDocx = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ message: "id không hợp lệ" });
+    }
+
+    const draft = await findMyDraft(Number(id), req.user.id);
+    if (!draft) {
+      return res.status(404).json({ message: "Không tìm thấy bản nháp" });
+    }
+    const template = await findTemplateById(draft.template_id);
+    if (!template.docx_path) {
+      return res
+        .status(409)
+        .json({ message: "Mẫu bản tin này chưa có file Word" });
+    }
+
+    const { buffer, fileName } = await buildBulletinDocx(draft, template);
+    res.set({
+      "Content-Type":
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      // fileName is built from fixed codes and digits only (ASCII)
+      "Content-Disposition": `attachment; filename="${fileName}"`,
+      "Cache-Control": "no-store",
+    });
+    return res.status(200).send(buffer);
+  } catch (error) {
+    console.error("Lỗi khi gọi downloadBulletinDocx", error);
     return res.status(500).json({ message: "Lỗi hệ thống" });
   }
 };
