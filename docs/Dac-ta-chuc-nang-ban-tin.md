@@ -213,6 +213,23 @@ Bản tin thường sang trang 2 (phần sau ảnh dài hơn chỗ còn lại c�
 - Bản xem trước tách từng trang A4 theo các quy tắc trên. Bản chính xác là PDF ("Xem thử PDF",
   giai đoạn 4).
 
+### File docx mẫu (chốt 05/12/2026, bước 4.1)
+
+- `backend/templates/radar-station/template.docx`, làm từ `docs/mau/PDIN_DONG_20260928_01h20 (Mẫu tin
+  Trạm Ra đa).docx` (bỏ chú giải, tô vàng, gạch chân; đổi khổ trang về A4).
+- Chỗ điền theo kiểu easy-template-x, backend đưa sẵn chuỗi đã định dạng: `{bulletinNumber}`,
+  `{docSymbol}` (số hiệu và dòng "Lưu"), `{placeName}` (dòng đầu, in hoa bằng All Caps; dòng ngày tháng),
+  `{issueDay}` `{issueMonth}` `{issueYear}`, `{title}`, `{observationHour}` `{observationMinute}`,
+  `{intro}` (trống thì không in gì; có thì backend thêm một dấu cách phía trước), `{provinces}`,
+  `{zmax}`, `{zmaxProvinces}`, `{direction}`, `{speedMin}` `{speedMax}`, `{imageHour}`
+  `{imageMinute}` `{imageDay}` `{imageMonth}` `{imageYear}`, `{forecast}`, `{warningAreas}`
+  ({21} và {22} gộp, để không thừa "; "), `{hazards}`, `{issueHour}` `{issueMinute}`, `{authorName}`.
+- Ảnh: `{radarImage}` ở Alt Text của ảnh giữ chỗ 11,5 × 9,9 cm; `{signature}` là chỗ điền chữ, thư
+  viện chèn ảnh chữ ký với cỡ do backend đưa.
+- Ảnh và chú thích sát nhau, không có dòng trống (đoạn chứa ảnh dãn dòng đơn).
+- Khoảng trống trước khối chữ ký (05/12/2026): giữ quy tắc ngắt trang như trên; người soạn chỉnh
+  "Cao ảnh" để cân trang.
+
 ### Tên file và tiêu đề mail
 
 - Tên file: `PDIN_DONG_20260928_01h20.docx` (và `.pdf`); phút theo bước 5, ví dụ `01h25`. Loại là `MLDR` khi {5} có chứa "DIỆN RỘNG" (không phân biệt hoa thường, kể cả câu gõ tay), còn lại là `DONG` (chốt 01/12/2026).
@@ -376,3 +393,5 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 - ~~Lớp `radar:all_new_meger_sub_district` có thuộc tính tên tỉnh hay không~~: đã kiểm tra 02/12/2026, có (`tentinh`, `loaitinh`, `loaixa`, `tenxa`); 98 xã của 6 tỉnh, tên tỉnh khớp {9}.
 - ~~CORS của GeoServer và nền ArcGIS cho chức năng chụp bản đồ~~: chốt 04/12/2026 (bước 3.6) chụp bằng cách ghép ảnh trên Canvas. ArcGIS cho phép CORS (đã thử). GeoServer: chủ dự án tự bật CORS (header `Access-Control-Allow-Origin`) cho `/geoserver/`; chưa thử được vì máy chủ mất mạng, kiểm tra lại ở bước 3.7. Chỉ bản đồ chụp ảnh tải tile kèm `crossOrigin`, bản đồ chính giữ nguyên.
 - Triển khai production (Nginx, nơi lưu file) chưa rõ.
+- Gợi ý "Cao ảnh" trong bản xem trước (thêm sau nếu cần, ghi 05/12/2026): khi trang trước khối chữ
+  ký còn trống nhiều, nhắc "Giảm Cao ảnh còn … mm thì vừa 1 trang" kèm nút áp dụng.
