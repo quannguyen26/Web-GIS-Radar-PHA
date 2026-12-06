@@ -395,3 +395,6 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 - Triển khai production (Nginx, nơi lưu file) chưa rõ.
 - Gợi ý "Cao ảnh" trong bản xem trước (thêm sau nếu cần, ghi 05/12/2026): khi trang trước khối chữ
   ký còn trống nhiều, nhắc "Giảm Cao ảnh còn … mm thì vừa 1 trang" kèm nút áp dụng.
+- Nhận lại nháp của người khác (ghi 06/12/2026): hiện nháp chỉ người soạn thấy. Khi máy người soạn
+  mất mạng lâu, đồng nghiệp phải tạo bản tin mới. Cân nhắc cho Admin đơn vị xem/nhận lại nháp của
+  người trong đơn vị.

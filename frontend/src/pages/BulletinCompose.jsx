@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   CloudOff,
+  FileText,
   Loader2,
   Save,
   Send,
@@ -74,6 +75,18 @@ const filledKeys = (values) =>
       .map((key) => [key, true]),
   );
 
+// Message of a failed file request: with responseType "blob" the server's
+// JSON error ({ message }) also arrives as a Blob
+const blobErrorMessage = async (error, fallback) => {
+  try {
+    const data = error.response?.data;
+    const json = data instanceof Blob ? JSON.parse(await data.text()) : data;
+    return json?.message || fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 // Short inputs and system-filled boxes take half a row (two per row)
 const isHalfWidth = (field) =>
   field.type === "number" ||
@@ -109,6 +122,7 @@ const BulletinCompose = () => {
   // Unsaved content of a new bulletin left in the browser last time
   const [restoreOffer, setRestoreOffer] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   // Image height while there is no image yet (then it is kept in the image's
   // value, saved with the draft)
   const [looseImageHeight, setLooseImageHeight] = useState(
@@ -327,6 +341,85 @@ const BulletinCompose = () => {
     }
   };
 
+  // "Tải file Word": the saved draft as a .docx download (offered when the
+  // PDF cannot be made, spec "Khi server lỗi")
+  const downloadDocx = async (id) => {
+    try {
+      const res = await api.get(`/bulletins/${id}/docx`, {
+        responseType: "blob",
+      });
+      const fileName =
+        /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
+        "ban-tin.docx";
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      notify.error(await blobErrorMessage(error, "Không tải được file Word."));
+    }
+  };
+
+  // "Xem thử PDF": save first (the PDF is made from the saved draft), then
+  // show it in a new tab. The tab is opened at the click, before any wait,
+  // or the browser would block it as a pop-up.
+  const handlePreviewPdf = async () => {
+    const tab = window.open("", "_blank");
+    if (tab) {
+      tab.document.title = "Đang tạo PDF…";
+      tab.document.body.textContent = "Đang tạo PDF, vui lòng chờ…";
+    }
+    setIsPreviewing(true);
+    try {
+      const isSaved = await autosave.saveNow();
+      if (!isSaved) {
+        tab?.close();
+        notify.error(
+          "Chưa lưu được nháp lên máy chủ nên chưa xem thử được PDF. Hãy thử lại sau.",
+        );
+        return;
+      }
+      const res = await api.get(`/bulletins/${draftId}/pdf`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        // The browser blocked the new tab: download the PDF instead (a tab
+        // opened after the wait would be blocked too)
+        const link = document.createElement("a");
+        link.href = url;
+        link.download =
+          /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
+          "ban-tin.pdf";
+        link.click();
+      }
+      // Long enough for the tab to load it
+      setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+    } catch (error) {
+      tab?.close();
+      const message = await blobErrorMessage(error, "Không xem thử được PDF.");
+      // The PDF step failed (502/503/504): the Word file can still be had
+      const canGetWord = [502, 503, 504].includes(error.response?.status);
+      notify.error(
+        message,
+        canGetWord
+          ? {
+              action: {
+                label: "Tải file Word",
+                onClick: () => downloadDocx(draftId),
+              },
+            }
+          : undefined,
+      );
+    } finally {
+      setIsPreviewing(false);
+    }
+  };
+
   // Issue date: the day of the issue time, placed after the image time
   // (the field with an "after" rule, e.g. Giờ phát tin after Giờ ảnh)
   const issueField = template?.fields.find((f) =>
@@ -476,15 +569,21 @@ const BulletinCompose = () => {
               <Save size={16} />
               Lưu nháp
             </button>
-            {/* Buttons of the design that work from later phases */}
             <button
               type="button"
-              disabled
-              title="Làm ở giai đoạn 4"
+              onClick={handlePreviewPdf}
+              disabled={!template || !draftId || isPreviewing}
+              title={draftId ? undefined : "Nhập ít nhất một trường trước"}
               className={headerButtonClass}
             >
+              {isPreviewing ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <FileText size={16} />
+              )}
               Xem thử PDF
             </button>
+            {/* Button of the design that works from a later phase */}
             <button
               type="button"
               disabled

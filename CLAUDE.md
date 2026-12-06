@@ -77,7 +77,9 @@ timestamps come from the production GeoServer. The NOTIFY channel must be `radar
   `ACCESS_TOKEN_SECRET`/`DB_*` are missing). Optional: `NODE_ENV` (cookie flags), `CORS_ORIGIN`
   (default `http://localhost:5173`), `TRUST_PROXY` (set behind a reverse proxy so rate limiting sees
   real IPs), `UPLOAD_DIR` (uploaded images; default `backend/uploads`, gitignored — not served
-  statically). `LIMIT_PRODUCTS` is clamped to 1–50, default 12.
+  statically), `SOFFICE_PATH` (LibreOffice for docx→pdf; default
+  `C:\Program Files\LibreOffice\program\soffice.exe` on Windows, `soffice` elsewhere).
+  `LIMIT_PRODUCTS` is clamped to 1–50, default 12.
   Frontend: `VITE_API_BASE_URL` (optional, defaults to `/api`). Vite proxies `/api` → `localhost:5001`.
 
 ## Directory layout
