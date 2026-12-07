@@ -5,8 +5,8 @@ import "leaflet/dist/leaflet.css";
 import { AlertTriangle, Camera, Loader2, X } from "lucide-react";
 import MapPanes from "../ui/MapPanes";
 import { inputClass } from "./fieldStyles";
+import { fetchProductTimes } from "../../lib/radarTimes";
 import {
-  API_BASE_URL,
   GEOSERVER_WFS_URL,
   GEOSERVER_WMSC_URL,
   GEOSERVER_WMTS_URL,
@@ -78,25 +78,16 @@ const useWfsLayer = (typeName, enabled) => {
   return data;
 };
 
-// Latest timestamps of a product (GET /api/time, the map's SSE stream):
-// only the first list is used, then the stream is closed.
+// Latest timestamps of a product: only the first list is used
 const useProductTimes = (product) => {
   const [result, setResult] = useState({ product: null, list: [] });
 
   useEffect(() => {
-    const source = new EventSource(`${API_BASE_URL}/time?product=${product}`);
-    source.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.timestamps) {
-          setResult({ product, list: data.timestamps });
-          source.close();
-        }
-      } catch (error) {
-        console.error("Lỗi đọc mốc thời gian", error);
-      }
-    };
-    return () => source.close();
+    const controller = new AbortController();
+    fetchProductTimes(product, { signal: controller.signal })
+      .then((list) => setResult({ product, list }))
+      .catch(() => {}); // closed or left: nothing to show
+    return () => controller.abort();
   }, [product]);
 
   return result.product === product ? result.list : null;

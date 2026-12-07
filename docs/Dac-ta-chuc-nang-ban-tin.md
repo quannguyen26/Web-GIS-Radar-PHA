@@ -36,7 +36,7 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 | Chữ ký {26} | Ảnh PNG gắn theo tài khoản; user tự tải lên, Admin đơn vị thay được; chưa có thì không ban hành được |
 | Số bản tin {1} | Đếm chung cả đơn vị, reset 1/1 hằng năm, cấp lúc ban hành; Admin đơn vị đặt số khởi đầu |
 | Nội dung | Một đoạn, một ảnh; {9} có thể gồm nhiều tỉnh |
-| Thời gian | Định dạng 24h. Giờ ảnh: phút tròn chục. Giờ phát tin: phút theo bước 5 (00, 05, 10, …, 55); tự điền mốc 5 phút kế tiếp, người soạn sửa được, nhưng vẫn phải theo bước 5 và sau giờ ảnh (đổi ngày 18/11/2026, trước đó là tròn chục); cách giờ ảnh không quá 30 phút, tính ngày theo giờ ảnh, qua nửa đêm là ngày hôm sau (đổi 01/12/2026) |
+| Thời gian | Định dạng 24h. Giờ ảnh: phút tròn chục. Giờ phát tin: phút theo bước 5 (00, 05, 10, …, 55); tự điền giờ ảnh + 15 phút (chưa có giờ ảnh thì mốc 5 phút kế tiếp; đổi 07/12/2026), người soạn sửa được, nhưng vẫn phải theo bước 5 và sau giờ ảnh (đổi ngày 18/11/2026, trước đó là tròn chục); cách giờ ảnh không quá 30 phút, tính ngày theo giờ ảnh, qua nửa đêm là ngày hôm sau (đổi 01/12/2026) |
 | Bản nháp | Chỉ tạo khi người soạn nhập trường đầu tiên (lần tự lưu đầu); bấm "Tạo bản tin" rồi thoát ra thì không tạo gì, server không nhận bản nháp rỗng (chốt 29/11/2026). Người soạn xóa được bản nháp của mình (có hộp xác nhận) |
 | Tên file | `<mã 4 ký tự>_<DONG hoặc MLDR>_<yyyymmdd>_<hh>h<mm>`, ngày 8 ký tự; phút `<mm>` theo bước 5 như giờ phát tin |
 | Hướng di chuyển {12} | 16 hướng chính của hoa gió khí tượng, chọn trên vòng tròn la bàn; chọn hướng vùng mây đi tới (đổi từ 32 hướng, 25/11/2026) |
@@ -106,18 +106,18 @@ Form nhập và việc kiểm tra dữ liệu đều sinh ra từ bản mô tả
 | {1} | Số bản tin | Tự cấp lúc ban hành; form hiện số dự kiến, ví dụ "300 (dự kiến)" (làm ở bước 5.1/5.2, chốt 01/12/2026) |
 | {2}–{4} | Ngày ban hành | Tự điền theo ngày của giờ phát tin; hiện "Theo giờ ảnh" khi chưa có giờ ảnh hoặc giờ phát tin đang lỗi |
 | {5} | Tiêu đề | Chọn MƯA DÔNG (mặc định) hoặc MƯA DÔNG DIỆN RỘNG, hoặc gõ tay |
-| {6}, {7} | Giờ quan trắc | Tự lấy theo giờ ảnh {15}, {16} |
+| {6}, {7} | Giờ quan trắc | Tự lấy theo giờ ảnh {15}, {16}; không hiện ô trên form, chỉ thấy ở xem trước và bản tin (chốt 07/12/2026) |
 | {8} | Lời dẫn | Tùy chọn, mặc định bỏ trống |
 | {9} | Tỉnh có mưa dông | Chọn nhiều trong 16 tỉnh |
 | {10} | Zmax (dBZ) | Số, 30–65; ô để trống, bấm tăng/giảm khi ô trống thì bắt đầu từ 40 (chốt 01/12/2026) |
 | {11} | Tỉnh có Zmax | Chọn 1–3 tỉnh, chỉ trong các tỉnh đã chọn ở {9} |
 | {12} | Hướng di chuyển | Vòng tròn la bàn 16 hướng (xem bên dưới) |
 | {13}, {14} | Tốc độ (km/h) | 5–50, min < max; ô để trống, bấm tăng/giảm khi ô trống thì min bắt đầu từ 25, max từ 30 (đổi 01/12/2026, trước đó min ≤ max) |
-| {15}–{19} | Giờ và ngày của ảnh | Tự điền khi chụp từ web; nhập tay khi dán hoặc tải ảnh |
+| {15}–{19} | Giờ và ngày của ảnh | Tự điền khi chụp từ web; nhập tay khi dán hoặc tải ảnh. Bản tin mới (bấm "Tạo bản tin") được điền tạm mốc MAX mới nhất trên web, sửa được; không lấy được trong 5 giây thì để trống; mở lại nháp cũ thì giữ giờ đã lưu; giờ tạm này không tính là đã nhập (không tạo nháp) (chốt 07/12/2026) |
 | {20} | Nhận định 1–3 giờ tới | Chọn câu có sẵn hoặc gõ tay |
 | {21}, {22} | Xã/phường và tỉnh cảnh báo | Tìm theo tên (chọn trên bản đồ làm sau); hệ thống tự ghép câu |
 | {23} | Hiện tượng cần đề phòng | Chọn câu có sẵn hoặc gõ tay |
-| {24}, {25} | Giờ phát tin | Tự điền mốc 5 phút kế tiếp, sửa được; phút theo bước 5; sau giờ ảnh và không quá 30 phút. Mốc ngày là ngày của giờ ảnh: giờ phát tin không muộn hơn giờ ảnh thì hiểu là ngày hôm sau (ảnh 23:50 ngày 1/12, phát 00:10 → 00:10 ngày 2/12). Ngày phát tin là ngày ban hành {2}–{4} |
+| {24}, {25} | Giờ phát tin | Tự điền giờ ảnh + 15 phút, sửa được; giờ ảnh đổi (chụp từ bản đồ hoặc sửa tay) thì giờ phát tin đổi theo, trừ khi người soạn đã tự sửa giờ phát tin; chưa có giờ ảnh thì điền mốc 5 phút kế tiếp (đổi 07/12/2026); phút theo bước 5; sau giờ ảnh và không quá 30 phút. Mốc ngày là ngày của giờ ảnh: giờ phát tin không muộn hơn giờ ảnh thì hiểu là ngày hôm sau (ảnh 23:50 ngày 1/12, phát 00:10 → 00:10 ngày 2/12). Ngày phát tin là ngày ban hành {2}–{4} |
 | {26}, {27} | Chữ ký, họ tên | Lấy từ tài khoản |
 | {28} | Ảnh ra đa | Dán, tải lên hoặc chụp bản đồ |
 
@@ -301,6 +301,7 @@ Phần cố định và phần lấy từ đơn vị:
    - Số dự kiến trên form do API trả về: chưa ban hành bản nào trong năm thì là số khởi đầu, đã có thì là số lớn nhất + 1. Hộp xác nhận Ban hành hiện số chính thức, vì người khác có thể ban hành trước. Năm để reset số tính theo ngày ban hành (ngày của giờ phát tin) (chốt 01/12/2026).
 6. **Xem bản tin** (bấm số bản tin trong danh sách): nội dung như văn bản thật, thông tin, lịch sử phiên bản; nút hiện theo quyền. Khách và mobile cũng dùng màn này (chỉ đọc).
 7. Sau ban hành: tải docx/pdf, người soạn hoặc Admin đơn vị được **sửa và gửi lại** (giữ số, tạo phiên bản mới ghi tên người sửa, tiêu đề mail thêm "(gửi lại)").
+   - Phạm vi sửa (chốt 07/12/2026): chỉ sửa nội dung; giờ phát tin và ngày ban hành {2}–{4} giữ nguyên như lúc ban hành. Sửa lúc nào cũng được, không có thời hạn. Sửa xong thì sinh lại docx/pdf, không giữ file của phiên bản cũ (lịch sử phiên bản chỉ giữ nội dung và tên người sửa).
 
 ### Ảnh ra đa
 

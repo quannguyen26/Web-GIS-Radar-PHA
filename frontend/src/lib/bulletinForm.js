@@ -106,6 +106,24 @@ export const placeAfter = (time, imageDatetime) => {
   return { day, gapMinutes };
 };
 
+// How long after the image time the issue time is first set (chosen
+// 07/12/2026; the author may change it, within the 30-minute rule)
+export const ISSUE_TIME_GAP_MINUTES = 15;
+
+const pad = (n) => String(n).padStart(2, "0");
+
+// "HH:mm" some minutes after an image time ("YYYY-MM-DDTHH:mm"), moved up to
+// a 5-minute mark (issue time step); null while the image time is incomplete
+export const timeAfterImage = (
+  imageDatetime,
+  minutes = ISSUE_TIME_GAP_MINUTES,
+) => {
+  if (!DATETIME_PATTERN.test(imageDatetime ?? "")) return null;
+  const total =
+    (Math.ceil((minutesOf(imageDatetime) + minutes) / 5) * 5) % MINUTES_PER_DAY;
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+};
+
 // Issue day of an issue time placed after an image time, or null while
 // either value is still incomplete
 export const issueDayOf = (time, imageDatetime) =>

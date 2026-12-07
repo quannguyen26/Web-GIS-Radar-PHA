@@ -10,7 +10,7 @@ export const bulletinFormLayouts = {
     },
     {
       title: "2. Ảnh ra đa",
-      keys: ["radarImage", "imageTime", "observationTime"],
+      keys: ["radarImage", "imageTime"],
     },
     {
       title: "3. Hiện trạng",
@@ -37,8 +37,9 @@ export const bulletinFormLayouts = {
 
 // Template fields never shown as a form box (not even under "Khác"):
 // they only appear in the preview. Signature {26}: taken from the account.
+// Observation time {6}, {7}: always the image time (hidden 07/12/2026).
 export const bulletinFormHiddenKeys = {
-  RADAR_STATION_STORM: ["signature"],
+  RADAR_STATION_STORM: ["signature", "observationTime"],
 };
 
 // Title of the section that collects fields not listed above

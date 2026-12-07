@@ -20,8 +20,10 @@ import {
   groupFieldsIntoSections,
   isEmpty,
   issueDayOf,
+  timeAfterImage,
   validateField,
 } from "../lib/bulletinForm";
+import { fetchProductTimes } from "../lib/radarTimes";
 import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
 import { notify } from "../lib/notify";
 import { useDraftAutosave } from "../lib/useDraftAutosave";
@@ -48,12 +50,32 @@ const next5Minutes = () => {
   return formatClock(d);
 };
 
-// Starting values: each field's default, plus auto-filled editable times
-const initialValues = (fields) => {
+// Provisional image time of a new bulletin: the newest time of this
+// product, waited for at most this long
+const LATEST_TIME_PRODUCT = "MAX";
+const LATEST_TIME_WAIT_MS = 5000;
+
+// The field an issue time must come after (its "after" rule), if any
+const afterFieldOf = (field) =>
+  field.rules?.find((r) => r.check === "after")?.field;
+
+// Starting values: each field's default, plus auto-filled editable times.
+// latestTime (optional): newest radar timestamp, used as a provisional image
+// time; the issue time is then 15 minutes after it, else the next 5-minute
+// mark (chosen 07/12/2026)
+const initialValues = (fields, latestTime) => {
   const values = {};
   for (const field of fields) {
     if (field.default !== undefined) values[field.key] = field.default;
-    if (field.autoFill === "next5Minutes") values[field.key] = next5Minutes();
+    if (field.autoFill === "image.capturedTime" && latestTime) {
+      values[field.key] = toLocalDatetime(latestTime);
+    }
+  }
+  for (const field of fields) {
+    if (field.autoFill === "next5Minutes") {
+      values[field.key] =
+        timeAfterImage(values[afterFieldOf(field)]) ?? next5Minutes();
+    }
   }
   return values;
 };
@@ -85,6 +107,142 @@ const blobErrorMessage = async (error, fallback) => {
   } catch {
     return fallback;
   }
+};
+
+// File name the server gives in Content-Disposition
+const fileNameOf = (res, fallback) =>
+  /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
+  fallback;
+
+// Fill the "Xem thử PDF" tab: a bar with the file name and a "Tải PDF" link
+// that saves under that name (the PDF viewer's own button would name the
+// file after the random blob id), and the PDF below it. The tab has no
+// Tailwind, hence inline styles.
+const WAIT_PAGE_CSS = `
+  .wait { min-height: 100vh; display: flex; align-items: center;
+    justify-content: center; box-sizing: border-box; padding: 24px;
+    font-family: system-ui, "Segoe UI", sans-serif;
+    background: #f1f5f9; color: #0f172a; }
+  .wait-card { width: 100%; max-width: 380px; padding: 36px 32px;
+    border-radius: 20px; background: #fff; text-align: center;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); }
+  .wait-spinner { width: 48px; height: 48px; margin: 0 auto 20px;
+    border: 4px solid #e0e7ff; border-top-color: #4f46e5;
+    border-radius: 50%; animation: wait-spin 0.9s linear infinite; }
+  .wait h1 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+  .wait p { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; }
+  .wait .wait-time { margin-top: 16px; font-size: 13px; color: #64748b;
+    font-variant-numeric: tabular-nums; }
+  @keyframes wait-spin { to { transform: rotate(360deg); } }
+  @media (prefers-color-scheme: dark) {
+    .wait { background: #020617; color: #f1f5f9; }
+    .wait-card { background: #0f172a; box-shadow: none;
+      border: 1px solid #1e293b; }
+    .wait-spinner { border-color: #312e81; border-top-color: #818cf8; }
+    .wait p, .wait .wait-time { color: #94a3b8; }
+  }
+`;
+
+// Waiting page of the "Xem thử PDF" tab: a spinner, what is happening and
+// the seconds waited so far. Returns a function that stops the counter.
+const showWaitInTab = (tab) => {
+  const doc = tab.document;
+  doc.title = "Đang tạo PDF…";
+  const style = doc.createElement("style");
+  style.textContent = WAIT_PAGE_CSS;
+  doc.head.append(style);
+
+  const card = doc.createElement("div");
+  card.className = "wait-card";
+  const spinner = doc.createElement("div");
+  spinner.className = "wait-spinner";
+  const heading = doc.createElement("h1");
+  heading.textContent = "Đang tạo bản PDF";
+  const note = doc.createElement("p");
+  note.textContent =
+    "Đang lưu nháp và chuyển file Word sang PDF. Lần đầu sau khi máy chủ khởi động có thể mất khoảng 20–30 giây.";
+  const time = doc.createElement("p");
+  time.className = "wait-time";
+  time.textContent = "Đã chờ 0 giây";
+  card.append(spinner, heading, note, time);
+
+  const page = doc.createElement("div");
+  page.className = "wait";
+  page.append(card);
+  doc.body.textContent = "";
+  doc.body.style.margin = "0";
+  doc.body.append(page);
+
+  const startedAt = Date.now();
+  const timer = setInterval(() => {
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    time.textContent = `Đã chờ ${seconds} giây`;
+  }, 1000);
+  return () => clearInterval(timer);
+};
+
+// pdf / word: { blob, fileName }; word is null when the Word file could not
+// be had (then its button is left out).
+const showPdfInTab = (tab, pdf, word) => {
+  const doc = tab.document;
+  const { fileName } = pdf;
+  // Made by the tab itself, so the browser frees them when the tab closes
+  const url = tab.URL.createObjectURL(pdf.blob);
+  doc.title = fileName;
+  doc.body.textContent = "";
+  doc.body.style.cssText =
+    "margin:0;height:100vh;display:flex;flex-direction:column;font-family:sans-serif";
+
+  const bar = doc.createElement("div");
+  bar.style.cssText =
+    "display:flex;align-items:center;gap:12px;padding:8px 16px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:14px";
+  const name = doc.createElement("span");
+  name.style.flex = "1";
+  name.textContent = fileName;
+  const link = doc.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.textContent = "Tải PDF";
+  link.style.cssText =
+    "padding:6px 14px;border-radius:6px;background:#2563eb;color:#fff;text-decoration:none";
+
+  bar.append(name);
+
+  // "Tải Word (.docx)": the Word file of the same saved draft
+  if (word) {
+    const wordLink = doc.createElement("a");
+    wordLink.href = tab.URL.createObjectURL(word.blob);
+    wordLink.download = word.fileName;
+    wordLink.textContent = "Tải Word (.docx)";
+    wordLink.style.cssText =
+      "padding:5px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;text-decoration:none";
+    bar.append(wordLink);
+  }
+  bar.append(link);
+
+  const frame = doc.createElement("iframe");
+  frame.src = url;
+  frame.title = fileName;
+  frame.style.cssText = "flex:1;width:100%;border:0";
+  doc.body.append(bar, frame);
+};
+
+// A draft (as saved now) as a file: { blob, fileName }
+const fetchDraftFile = async (id, kind, fallbackName) => {
+  const res = await api.get(`/bulletins/${id}/${kind}`, {
+    responseType: "blob",
+  });
+  return { blob: res.data, fileName: fileNameOf(res, fallbackName) };
+};
+
+// Save a file to the user's computer (a download)
+const downloadFile = ({ blob, fileName }) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 // Short inputs and system-filled boxes take half a row (two per row)
@@ -155,6 +313,7 @@ const BulletinCompose = () => {
       return undefined;
     }
     let isCancelled = false;
+    const controller = new AbortController();
 
     const loadDraft = async () => {
       const draftRes = await api.get(`/bulletins/${routeId}`);
@@ -176,9 +335,17 @@ const BulletinCompose = () => {
     };
 
     const loadNew = async () => {
-      const res = await api.get("/bulletin-templates/current");
+      // The newest MAX time (as in "Chụp từ bản đồ") is a provisional image
+      // time; without it (slow or failed) the image time stays empty
+      const [res, times] = await Promise.all([
+        api.get("/bulletin-templates/current"),
+        fetchProductTimes(LATEST_TIME_PRODUCT, {
+          timeoutMs: LATEST_TIME_WAIT_MS,
+          signal: controller.signal,
+        }).catch(() => null),
+      ]);
       if (isCancelled) return;
-      const start = initialValues(res.data.fields);
+      const start = initialValues(res.data.fields, times?.at(-1));
       setTemplate(res.data);
       setStartValues(start);
       setValues(start);
@@ -201,6 +368,7 @@ const BulletinCompose = () => {
       });
     return () => {
       isCancelled = true;
+      controller.abort();
     };
   }, [routeId, draftId, user.id, attach, schedule]);
 
@@ -208,6 +376,25 @@ const BulletinCompose = () => {
   const handleChanges = (changes) => {
     const next = { ...values, ...changes };
     const changedKeys = Object.keys(changes);
+    // The issue time follows the image time (15 minutes after it) while it
+    // still holds the provisional value: empty, or 15 minutes after the old
+    // image time (or anything while the old image time was incomplete)
+    for (const field of template.fields) {
+      const imageKey = afterFieldOf(field);
+      if (!changedKeys.includes(imageKey) || changedKeys.includes(field.key)) {
+        continue;
+      }
+      const oldAuto = timeAfterImage(values[imageKey]);
+      const newAuto = timeAfterImage(next[imageKey]);
+      const isProvisional =
+        isEmpty(values[field.key]) ||
+        oldAuto === null ||
+        values[field.key] === oldAuto;
+      if (newAuto && isProvisional) {
+        next[field.key] = newAuto;
+        changedKeys.push(field.key);
+      }
+    }
     // A field whose options come from a changed one (Tỉnh có Zmax from Tỉnh
     // có mưa dông) drops the items that are no longer offered
     for (const field of template.fields) {
@@ -345,18 +532,7 @@ const BulletinCompose = () => {
   // PDF cannot be made, spec "Khi server lỗi")
   const downloadDocx = async (id) => {
     try {
-      const res = await api.get(`/bulletins/${id}/docx`, {
-        responseType: "blob",
-      });
-      const fileName =
-        /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
-        "ban-tin.docx";
-      const url = URL.createObjectURL(res.data);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      downloadFile(await fetchDraftFile(id, "docx", "ban-tin.docx"));
     } catch (error) {
       notify.error(await blobErrorMessage(error, "Không tải được file Word."));
     }
@@ -367,10 +543,7 @@ const BulletinCompose = () => {
   // or the browser would block it as a pop-up.
   const handlePreviewPdf = async () => {
     const tab = window.open("", "_blank");
-    if (tab) {
-      tab.document.title = "Đang tạo PDF…";
-      tab.document.body.textContent = "Đang tạo PDF, vui lòng chờ…";
-    }
+    const stopWait = tab ? showWaitInTab(tab) : () => {};
     setIsPreviewing(true);
     try {
       const isSaved = await autosave.saveNow();
@@ -381,24 +554,19 @@ const BulletinCompose = () => {
         );
         return;
       }
-      const res = await api.get(`/bulletins/${draftId}/pdf`, {
-        responseType: "blob",
-      });
-      const url = URL.createObjectURL(res.data);
-      if (tab) {
-        tab.location.href = url;
+      // The Word file is asked for at the same time (it is quick), so both
+      // come from the same saved draft. Without it the PDF is still shown.
+      const [pdf, word] = await Promise.all([
+        fetchDraftFile(draftId, "pdf", "ban-tin.pdf"),
+        fetchDraftFile(draftId, "docx", "ban-tin.docx").catch(() => null),
+      ]);
+      if (tab && !tab.closed) {
+        showPdfInTab(tab, pdf, word);
       } else {
-        // The browser blocked the new tab: download the PDF instead (a tab
-        // opened after the wait would be blocked too)
-        const link = document.createElement("a");
-        link.href = url;
-        link.download =
-          /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
-          "ban-tin.pdf";
-        link.click();
+        // No tab (blocked, or closed while waiting): download the PDF
+        // instead (a tab opened after the wait would be blocked)
+        downloadFile(pdf);
       }
-      // Long enough for the tab to load it
-      setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
     } catch (error) {
       tab?.close();
       const message = await blobErrorMessage(error, "Không xem thử được PDF.");
@@ -416,6 +584,7 @@ const BulletinCompose = () => {
           : undefined,
       );
     } finally {
+      stopWait();
       setIsPreviewing(false);
     }
   };
