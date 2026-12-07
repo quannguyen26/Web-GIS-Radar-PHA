@@ -18,11 +18,12 @@ export const Slot = ({ texts, n, optional = false }) => {
   );
 };
 
-// Short centered rule under a heading line (picture lines in the docx)
-export const Rule = ({ width }) => (
+// Short centered rule under a heading line (picture lines in the docx,
+// placed offset down from the top of their paragraph)
+export const Rule = ({ width, offset = "1pt" }) => (
   <span
     aria-hidden="true"
-    className="mx-auto mt-[1pt] block border-t border-black"
-    style={{ width }}
+    className="mx-auto block border-t border-black"
+    style={{ width, marginTop: offset }}
   />
 );

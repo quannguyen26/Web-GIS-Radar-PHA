@@ -91,7 +91,9 @@ const paginate = (blocks, heights) => {
   return pages;
 };
 
-const docClass = "font-['Times_New_Roman',Times,serif] text-[14pt] text-black";
+// Single line spacing as in Word (1.15 x font size for Times New Roman)
+const docClass =
+  "font-['Times_New_Roman',Times,serif] text-[14pt] leading-[1.15] text-black";
 
 // Preview like the real document (step 2.10): A4 pages with the template's
 // margins, scaled down to fit the column. Close to, not exactly, Word's
