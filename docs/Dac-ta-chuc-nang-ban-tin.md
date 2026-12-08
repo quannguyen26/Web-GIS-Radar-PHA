@@ -300,8 +300,10 @@ Phần cố định và phần lấy từ đơn vị:
    - Backend kiểm tra lại mọi ràng buộc giống form, kể cả cách tính ngày qua nửa đêm và giới hạn 30 phút. Nếu lúc bấm Ban hành đã muộn hơn giờ phát tin đã chọn thì chỉ cảnh báo, vẫn cho ban hành (chốt 01/12/2026).
    - Số dự kiến trên form do API trả về: chưa ban hành bản nào trong năm thì là số khởi đầu, đã có thì là số lớn nhất + 1. Hộp xác nhận Ban hành hiện số chính thức, vì người khác có thể ban hành trước. Năm để reset số tính theo ngày ban hành (ngày của giờ phát tin) (chốt 01/12/2026).
 6. **Xem bản tin** (bấm số bản tin trong danh sách): nội dung như văn bản thật, thông tin, lịch sử phiên bản; nút hiện theo quyền. Khách và mobile cũng dùng màn này (chỉ đọc).
+   - Lịch sử phiên bản (chốt 08/12/2026): chỉ người đã đăng nhập thấy (mọi vai trò, mọi đơn vị). Khách không thấy, API công khai không trả lịch sử. Tùy chọn quyết khi làm giao diện: khách thấy một dòng "Đã sửa và gửi lại lúc …" nhưng không xem được nội dung cũ.
 7. Sau ban hành: tải docx/pdf, người soạn hoặc Admin đơn vị được **sửa và gửi lại** (giữ số, tạo phiên bản mới ghi tên người sửa, tiêu đề mail thêm "(gửi lại)").
    - Phạm vi sửa (chốt 07/12/2026): chỉ sửa nội dung; giờ phát tin và ngày ban hành {2}–{4} giữ nguyên như lúc ban hành. Sửa lúc nào cũng được, không có thời hạn. Sửa xong thì sinh lại docx/pdf, không giữ file của phiên bản cũ (lịch sử phiên bản chỉ giữ nội dung và tên người sửa).
+   - Ảnh ra đa (chốt 08/12/2026): ảnh đã nằm trong một phiên bản đã gửi thì không xóa khi thay ảnh, để xem lại phiên bản cũ vẫn đủ ảnh. Bản nháp thay ảnh thì vẫn xóa file cũ ngay như bước 3.4. File docx/pdf cũ vẫn không giữ (sinh lại được từ nội dung và ảnh).
 
 ### Ảnh ra đa
 
@@ -347,6 +349,11 @@ Các cột giờ kiểu `timestamp` (không múi giờ) lưu giờ UTC; backend 
 - Bản tin: đơn vị, người soạn, mẫu, giá trị các trường, ảnh, trạng thái (nháp, đã ban hành), số, năm, giờ ban hành, nhãn làm thủ công, file docx/pdf đã sinh.
 - Phiên bản bản tin: nội dung từng lần gửi lại.
 - Bộ đếm số: theo đơn vị và năm, kèm số khởi đầu; cấp số trong giao dịch để hai người ban hành cùng lúc không trùng số.
+  Chốt 08/12/2026 (bước 5.1, `backend/sql/005_bulletin_publishing.sql`): không có bảng đếm riêng. Số kế tiếp =
+  số lớn nhất của đơn vị trong năm + 1 (chưa có thì `organizations.bulletin_start_number`), tính trong giao dịch
+  có khóa dòng đơn vị; `UNIQUE (organization_id, bulletin_year, bulletin_number)` chặn trùng. Bản nhập bổ sung
+  tự đẩy số lên. Cột ban hành nằm trong `bulletins`; lịch sử ở `bulletin_versions` (v1 = ban hành, v2+ = mỗi lần
+  sửa và gửi lại, kèm người sửa).
 - Nhật ký gửi mail: thời điểm, người nhận, kết quả.
 
 File ảnh, docx, pdf lưu trên đĩa server; CSDL lưu đường dẫn.
@@ -396,6 +403,10 @@ Quy tắc dự án: không cài gói khi chưa được duyệt. Tên gói cụ 
 - Triển khai production (Nginx, nơi lưu file) chưa rõ.
 - Gợi ý "Cao ảnh" trong bản xem trước (thêm sau nếu cần, ghi 05/12/2026): khi trang trước khối chữ
   ký còn trống nhiều, nhắc "Giảm Cao ảnh còn … mm thì vừa 1 trang" kèm nút áp dụng.
+- Ban hành trên web trước khi nhập bổ sung (ghi 08/12/2026, quyết ở giai đoạn 7): server vừa chạy lại mà có người
+  ban hành trước khi nhập các bản làm tay, máy sẽ cấp lại số đã dùng (ví dụ 914) và bản nhập bổ sung 914 bị báo trùng.
+  Phương án: (a) quy định nhập bổ sung trước rồi mới ban hành; (b) Admin đơn vị bật cờ "đang chờ nhập bổ sung" để
+  tạm khóa nút Ban hành.
 - Nhận lại nháp của người khác (ghi 06/12/2026): hiện nháp chỉ người soạn thấy. Khi máy người soạn
   mất mạng lâu, đồng nghiệp phải tạo bản tin mới. Cân nhắc cho Admin đơn vị xem/nhận lại nháp của
   người trong đơn vị.

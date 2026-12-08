@@ -11,10 +11,12 @@ Bước 3.5 (cắt ảnh) đã gộp vào 3.7.
 - **Cách thử:** `Web` = thao tác trên trình duyệt; `API` = gọi API từ trình duyệt hoặc Postman.
 - **GeoServer:** ngày 05/12/2026 `radarphadin.com.vn` không truy cập được. Các ca ghi "cần GeoServer"
   để chờ; thử nốt khi máy chủ có mạng và đã bật CORS, rồi mới đóng bước 3.7.
-- **Lần chạy:** 05/12/2026, máy nhà.
+- **Lần chạy:** 05/12/2026, máy nhà. 08/12/2026, máy cơ quan (GeoServer production, đã bật CORS):
+  chủ dự án thử D7–D9.
 - **Dọn dẹp:** nháp thử 19, 20 và mọi ảnh ra đa thử đã xóa. `test_user17` giữ lại chữ ký thử (trước đó chưa có).
-- **Kết quả:** 30/34 ca đạt, 4 ca chờ GeoServer (D7–D10). Không có lỗi mới; 2 ghi chú ở mục F.
-- **Ký hiệu:** ✅ đạt · ❌ sai (ghi lỗi ở cột Ghi chú) · ⏸ chờ GeoServer · để trống = chưa thử.
+- **Kết quả:** 33/34 ca đạt; D10 không thử được (GeoServer production đã bật CORS). Không có lỗi mới;
+  ghi chú ở mục F.
+- **Ký hiệu:** ✅ đạt · ❌ sai (ghi lỗi ở cột Ghi chú) · ⏸ chờ GeoServer · — không thử được · để trống = chưa thử.
 
 ## A. API tải ảnh ra đa `/api/uploads/radar-images` (3.2, 3.4)
 
@@ -59,14 +61,14 @@ Bước 3.5 (cắt ảnh) đã gộp vào 3.7.
 |---|---|---|---|---|---|
 | D1 | Bấm "Chụp từ bản đồ" | Web | Hộp toàn màn hình mở; form phía sau giữ nguyên nội dung | ✅ | Tiêu đề MƯA DÔNG DIỆN RỘNG vẫn còn sau khi chụp |
 | D2 | Kéo khung, kéo góc, lăn chuột | Web | Khung dời, đổi cỡ giữ tỉ lệ 11,5 × 9,9; bản đồ phóng to | ✅ | Khung 362 × 312 px (tỉ lệ 1,16 = 11,5/9,9) |
-| D3 | Bật/tắt Nền bản đồ, Nền tối, Thang màu, Nhãn thời gian | Web | Bản đồ đổi theo | ✅ | Nhãn thời gian, Nền tối, Thang màu đổi đúng |
+| D3 | Bật/tắt Nền bản đồ, Nền tối, Thang màu, Nhãn thời gian | Web | Bản đồ đổi theo | ✅ | Nhãn thời gian, Nền tối, Thang màu đổi đúng. Ô "Nền tối" đã bỏ ngày 08/12/2026 (luôn nền sáng) |
 | D4 | "Dùng ảnh này" chỉ với nền ArcGIS (tắt các lớp GeoServer) | Web | Ảnh đúng vùng khung vào ô ảnh; có thang màu, nhãn giờ | ✅ | Ảnh có nền, nhãn "MAX · 23h20 · 06/06/2026", thang màu (lớp GeoServer không tải được nên không có trong ảnh) |
 | D5 | Giờ ảnh sau khi chụp | Web | Giờ ảnh {15}–{19} bị ghi đè bằng mốc thời gian đã chọn | ✅ | Giờ ảnh 23:20 ngày 06/06/2026. Xem F2 |
 | D6 | Đóng hộp không chụp | Web | Ảnh và giờ ảnh cũ giữ nguyên | ✅ | Đã đổi mốc giờ trong hộp rồi Hủy: ảnh và giờ ảnh giữ nguyên |
-| D7 | Lớp ra đa MAX, đổi Mốc thời gian | Web | Ảnh ra đa hiện đúng mốc (cần GeoServer) | ⏸ |  |
-| D8 | Ranh giới tỉnh, Lớp gộp xã/phường | Web | Hiện đúng lớp (cần GeoServer) | ⏸ |  |
-| D9 | "Dùng ảnh này" khi có lớp GeoServer, GeoServer đã bật CORS | Web | Ảnh xuất được, có lớp ra đa (cần GeoServer) | ⏸ |  |
-| D10 | GeoServer chưa bật CORS | Web | Báo lỗi dễ hiểu, không treo; bản đồ chính vẫn chạy (cần GeoServer) | ⏸ |  |
+| D7 | Lớp ra đa MAX, đổi Mốc thời gian | Web | Ảnh ra đa hiện đúng mốc (cần GeoServer) | ✅ | 08/12/2026, máy cơ quan |
+| D8 | Ranh giới tỉnh, Lớp gộp xã/phường | Web | Hiện đúng lớp (cần GeoServer) | ✅ | 08/12/2026, máy cơ quan |
+| D9 | "Dùng ảnh này" khi có lớp GeoServer, GeoServer đã bật CORS | Web | Ảnh xuất được, có lớp ra đa (cần GeoServer) | ✅ | 08/12/2026, máy cơ quan; GeoServer trả `Access-Control-Allow-Origin: *` |
+| D10 | GeoServer chưa bật CORS | Web | Báo lỗi dễ hiểu, không treo; bản đồ chính vẫn chạy (cần GeoServer) | — | GeoServer production đã bật CORS nên không giả lập được. Mã báo lỗi CORS có sẵn ở `handleUse` (`MapCaptureDialog.jsx`) |
 
 ## E. Lint, build
 
@@ -83,4 +85,6 @@ Bước 3.5 (cắt ảnh) đã gộp vào 3.7.
 - **F2 (ghi chú, không phải lỗi):** DB dev chỉ có mốc ra đa cũ (06/06/2026), nên sau khi chụp, Giờ phát tin tự điền theo
   đồng hồ (07:05) bị báo "không được sau giờ ảnh quá 30 phút" và Ngày ban hành hiện "Theo giờ ảnh". Đúng đặc tả; khi
   có dữ liệu thời gian thực thì mốc mới nhất cách giờ hiện tại dưới 30 phút.
+- **F3 (đã sửa 08/12/2026):** lớp mask tỉnh trong hộp chụp thiếu `bounds`, nên xin GeoServer cả các ô ngoài vùng
+  các tỉnh. Đã thêm `boundsProvincesMask` (`lib/constants.js`), dùng chung với bản đồ chính.
 - Console: chỉ có lỗi tải từ `radarphadin.com.vn` (mất mạng) và các mã 400/401 do chính ca thử gây ra.

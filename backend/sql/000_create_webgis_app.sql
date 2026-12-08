@@ -6,7 +6,7 @@
 --
 -- RULE: whenever a new table/column/constraint is added (in a numbered file
 -- 001, 002, ...), the same change is ALSO written here, so this file always
--- matches the latest structure. Last synced with: 003 (2026-11-27).
+-- matches the latest structure. Last synced with: 005 (2026-12-08).
 --
 -- Which file to run?
 --   * Brand-new empty database  -> run ONLY this file (it already contains
@@ -152,7 +152,7 @@ CREATE TABLE bulletin_templates (
 CREATE UNIQUE INDEX uq_bulletin_templates_active_type
   ON bulletin_templates (organization_type) WHERE active;
 
--- ===== bulletins (added in 003; publishing columns come in step 5.1) =========
+-- ===== bulletins (added in 003; publishing columns added in 005) =============
 CREATE TABLE bulletins (
   id              bigserial   PRIMARY KEY,
   template_id     integer     NOT NULL
@@ -167,10 +167,54 @@ CREATE TABLE bulletins (
   field_values    jsonb       NOT NULL DEFAULT '{}'
     CONSTRAINT chk_bulletins_field_values CHECK (jsonb_typeof(field_values) = 'object'),
   created_at      timestamp   NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at      timestamp   NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at      timestamp   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- Added in 005: set when published (NULL while DRAFT)
+  bulletin_number integer
+    CONSTRAINT chk_bulletins_number CHECK (bulletin_number >= 1),
+  -- Year of the number, from the issue date in Vietnam time
+  bulletin_year   smallint
+    CONSTRAINT chk_bulletins_year CHECK (bulletin_year BETWEEN 2000 AND 2100),
+  -- Issue time {24}, {25} (UTC) and the moment it was published (UTC)
+  issued_at       timestamp,
+  published_at    timestamp,
+  -- Made by hand while the server was down, imported afterwards
+  is_manual       boolean     NOT NULL DEFAULT false,
+  -- Generated (or, if is_manual, uploaded) files on the server disk
+  docx_path       varchar(500),
+  pdf_path        varchar(500),
+  -- PUBLISHED <=> number, year, issued_at and published_at are all set
+  CONSTRAINT chk_bulletins_published_fields CHECK (
+    (status = 'PUBLISHED') = (bulletin_number IS NOT NULL
+      AND bulletin_year IS NOT NULL
+      AND issued_at IS NOT NULL
+      AND published_at IS NOT NULL)),
+  -- No separate counter table: next number = max + 1 per organization and
+  -- year (or organizations.bulletin_start_number), see 005
+  CONSTRAINT uq_bulletins_org_year_number
+    UNIQUE (organization_id, bulletin_year, bulletin_number)
 );
 -- "My drafts": WHERE author_id = $1 AND status = 'DRAFT'
 CREATE INDEX idx_bulletins_author_status ON bulletins (author_id, status);
+
+-- ===== bulletin_versions (added in 005) ======================================
+-- Every content that was sent out: 1 = first publish, 2+ = each edit and
+-- resend. Rows are only added. No ON DELETE CASCADE: a bulletin with
+-- versions cannot be deleted.
+CREATE TABLE bulletin_versions (
+  id           bigserial PRIMARY KEY,
+  bulletin_id  bigint    NOT NULL
+    CONSTRAINT fk_bulletin_versions_bulletin REFERENCES bulletins (id),
+  version_no   integer   NOT NULL
+    CONSTRAINT chk_bulletin_versions_version_no CHECK (version_no >= 1),
+  field_values jsonb     NOT NULL
+    CONSTRAINT chk_bulletin_versions_field_values
+    CHECK (jsonb_typeof(field_values) = 'object'),
+  edited_by    bigint    NOT NULL
+    CONSTRAINT fk_bulletin_versions_edited_by REFERENCES users (id),
+  created_at   timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_bulletin_versions_bulletin_version
+    UNIQUE (bulletin_id, version_no)
+);
 
 -- ===== Lookup data ===========================================================
 -- Ids are written explicitly because the code relies on them
