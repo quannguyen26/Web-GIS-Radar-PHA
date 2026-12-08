@@ -6,6 +6,7 @@ import {
   GEOSERVER_WMTS_URL,
   locationPHA,
   boundsNorthVN,
+  boundsProvincesMask,
 } from "../../lib/constants";
 import CenterUpdater from "./CenterUpdate";
 import WFSLayer from "./WFSLayer";
@@ -50,10 +51,7 @@ const MapView = () => {
         key={`${themeKey}-provinces-mask`}
         url={`${GEOSERVER_WMTS_URL}?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=radar:all_new_provinces_2025&STYLE=radar:${themeKey}-provinces-mask&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png`}
         pane="paneMaskProvinces"
-        bounds={[
-          [16.188278988000036, 102.14388732800006],
-          [23.392738122000026, 108.19501653500004],
-        ]}
+        bounds={boundsProvincesMask}
       />
       {/* Layer Toggle Context Provider */}
       <LayerToggleProvider>

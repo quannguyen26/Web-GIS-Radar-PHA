@@ -21,6 +21,13 @@ export const GEOSERVER_WFS_URL = `${GEOSERVER_BASE_URL}/radar/wfs`;
 
 export const boundsNorthVN = L.latLngBounds([17.7, 101.5], [25.2, 108.0]);
 
+// ** extent of the provinces mask layer (radar:all_new_provinces_2025);
+// tiles outside it are not requested
+export const boundsProvincesMask = L.latLngBounds(
+  [16.188278988000036, 102.14388732800006],
+  [23.392738122000026, 108.19501653500004],
+);
+
 // ** location PHA radar
 export const locationPHA = [21.57139, 103.51694];
 //** map panes */

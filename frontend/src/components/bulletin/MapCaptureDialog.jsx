@@ -11,6 +11,7 @@ import {
   GEOSERVER_WMSC_URL,
   GEOSERVER_WMTS_URL,
   boundsNorthVN,
+  boundsProvincesMask,
   locationPHA,
 } from "../../lib/constants";
 import { IMAGE_RATIO } from "./preview/radarStationStormBlocks";
@@ -108,7 +109,6 @@ const MapCaptureDialog = ({ onCaptured, onClose }) => {
     legend: true,
     label: false,
   });
-  const [isDarkBase, setIsDarkBase] = useState(false);
   const [area, setArea] = useState(null); // map area size { width, height }
   const [frameWidth, setFrameWidth] = useState(null);
   // Frame center in the map area (px); null = the middle of the area
@@ -288,8 +288,6 @@ const MapCaptureDialog = ({ onCaptured, onClose }) => {
     }
   };
 
-  const baseName = isDarkBase ? "Dark" : "Light";
-  const maskStyle = isDarkBase ? "dark" : "light";
   const handleClass =
     "absolute h-3.5 w-3.5 rounded-[3px] border-2 border-indigo-600 bg-white";
 
@@ -343,15 +341,14 @@ const MapCaptureDialog = ({ onCaptured, onClose }) => {
               {show.basemap && (
                 <>
                   <TileLayer
-                    key={`base-${baseName}`}
                     crossOrigin="anonymous"
-                    url={`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${baseName}_Gray_Base/MapServer/tile/{z}/{y}/{x}`}
+                    url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
                   />
                   <TileLayer
-                    key={`mask-${maskStyle}`}
                     crossOrigin="anonymous"
                     pane="paneMaskProvinces"
-                    url={`${GEOSERVER_WMTS_URL}?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=radar:all_new_provinces_2025&STYLE=radar:${maskStyle}-provinces-mask&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png`}
+                    bounds={boundsProvincesMask}
+                    url={`${GEOSERVER_WMTS_URL}?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=radar:all_new_provinces_2025&STYLE=radar:light-provinces-mask&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png`}
                   />
                 </>
               )}
@@ -515,16 +512,6 @@ const MapCaptureDialog = ({ onCaptured, onClose }) => {
                 {label}
               </label>
             ))}
-            <label className="flex min-h-11 items-center gap-2.5 text-[13px]">
-              <input
-                type="checkbox"
-                checked={isDarkBase}
-                disabled={!show.basemap}
-                onChange={(e) => setIsDarkBase(e.target.checked)}
-                className="h-[18px] w-[18px] accent-indigo-600"
-              />
-              Nền tối
-            </label>
           </section>
 
           {error && (
