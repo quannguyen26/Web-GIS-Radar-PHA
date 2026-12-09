@@ -20,6 +20,8 @@ import {
   groupFieldsIntoSections,
   isEmpty,
   issueDayOf,
+  MAX_ISSUE_GAP_MINUTES,
+  minutesToIssue,
   timeAfterImage,
   validateField,
 } from "../lib/bulletinForm";
@@ -281,6 +283,7 @@ const BulletinCompose = () => {
   const [restoreOffer, setRestoreOffer] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   // Number the bulletin would get if issued now: { year, number }
   const [expectedNumber, setExpectedNumber] = useState(null);
   // Image height while there is no image yet (then it is kept in the image's
@@ -614,7 +617,10 @@ const BulletinCompose = () => {
       .get("/bulletins/next-number", { params: { year: issueYear } })
       .then((res) => {
         if (!isCancelled) {
-          setExpectedNumber({ year: res.data.year, number: res.data.nextNumber });
+          setExpectedNumber({
+            year: res.data.year,
+            number: res.data.nextNumber,
+          });
         }
       })
       .catch((error) => console.error("Lỗi khi lấy số dự kiến", error));
@@ -666,6 +672,7 @@ const BulletinCompose = () => {
     return (
       <div
         key={field.key}
+        data-field={field.key}
         className={isHalfWidth(field) ? "col-span-1" : "col-span-2"}
       >
         <BulletinField
@@ -680,6 +687,97 @@ const BulletinCompose = () => {
         />
       </div>
     );
+  };
+
+  // Show the errors of these fields and scroll to the first one
+  const showFieldErrors = (keys) => {
+    setTouched((prev) => {
+      const next = { ...prev };
+      for (const key of keys) next[key] = true;
+      return next;
+    });
+    document
+      .querySelector(`[data-field="${keys[0]}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  // "Ban hành" (step 5.2): check in the browser first, confirm with the
+  // number it would get, save the latest values, then publish. The server
+  // checks everything again and gives the real number.
+  const handlePublish = async () => {
+    const wrongKeys = template.fields
+      .filter((f) => validateField(resolveField(f).field, values))
+      .map((f) => f.key);
+    if (wrongKeys.length > 0) {
+      showFieldErrors(wrongKeys);
+      notify.error(
+        `Còn ${wrongKeys.length} ô chưa hợp lệ, hãy sửa trước khi ban hành.`,
+      );
+      return;
+    }
+    const issueTime = values[issueField.key];
+    const minutesLeft = minutesToIssue(issueDay, issueTime);
+    if (Math.abs(minutesLeft) > MAX_ISSUE_GAP_MINUTES) {
+      showFieldErrors([afterRule.field, issueField.key]);
+      notify.error(
+        `Giờ phát tin phải cách giờ hiện tại không quá ${MAX_ISSUE_GAP_MINUTES} phút, hãy kiểm tra lại Giờ ảnh và Giờ phát tin`,
+      );
+      return;
+    }
+
+    // Number asked again at the click (someone may have issued meanwhile)
+    let number;
+    try {
+      const res = await api.get("/bulletins/next-number", {
+        params: { year: issueYear },
+      });
+      number = res.data.nextNumber;
+    } catch (error) {
+      notify.error(
+        error.response?.data?.message ||
+          "Không lấy được số bản tin, hãy thử lại.",
+      );
+      return;
+    }
+    const lateNote =
+      minutesLeft < 0
+        ? ` Giờ phát tin ${issueTime} đã qua, bản tin sẽ được ghi là ban hành muộn.`
+        : "";
+    const isConfirmed = await confirm({
+      title: "Ban hành bản tin?",
+      message: `Bản tin sẽ mang số ${number}/${issueYear}.${lateNote}`,
+      confirmText: "Ban hành",
+    });
+    if (!isConfirmed) return;
+
+    setIsPublishing(true);
+    try {
+      // The server publishes the saved draft: send the latest values first
+      if (!(await autosave.saveNow())) {
+        notify.error(
+          "Chưa lưu được nháp lên máy chủ nên chưa ban hành được. Hãy thử lại.",
+        );
+        setIsPublishing(false);
+        return;
+      }
+      const res = await api.post(`/bulletins/${draftId}/publish`);
+      autosave.cancel();
+      removeLocalDraft(user.id, draftId);
+      const { bulletinNumber, bulletinYear, warning } = res.data;
+      // The toast stays visible on the list page
+      notify.success(
+        `Đã ban hành bản tin số ${bulletinNumber}/${bulletinYear}` +
+          (warning ? ` (${warning.toLowerCase()})` : ""),
+      );
+      navigate("/bulletins");
+    } catch (error) {
+      const data = error.response?.data;
+      if (data?.errors?.length) showFieldErrors(data.errors.map((e) => e.key));
+      notify.error(
+        data?.message || "Không ban hành được bản tin, hãy thử lại.",
+      );
+      setIsPublishing(false);
+    }
   };
 
   const canSave = Boolean(draftId) || hasRealInput(values, startValues);
@@ -745,7 +843,7 @@ const BulletinCompose = () => {
             <button
               type="button"
               onClick={handleDelete}
-              disabled={!template || isDeleting}
+              disabled={!template || isDeleting || isPublishing}
               className={`${headerButtonClass} text-rose-600 dark:text-rose-400`}
             >
               {isDeleting ? (
@@ -758,7 +856,12 @@ const BulletinCompose = () => {
             <button
               type="button"
               onClick={handleSaveNow}
-              disabled={!template || !canSave || autosave.status === "saving"}
+              disabled={
+                !template ||
+                !canSave ||
+                autosave.status === "saving" ||
+                isPublishing
+              }
               title={canSave ? undefined : "Nhập ít nhất một trường trước"}
               className={headerButtonClass}
             >
@@ -768,7 +871,7 @@ const BulletinCompose = () => {
             <button
               type="button"
               onClick={handlePreviewPdf}
-              disabled={!template || !draftId || isPreviewing}
+              disabled={!template || !draftId || isPreviewing || isPublishing}
               title={draftId ? undefined : "Nhập ít nhất một trường trước"}
               className={headerButtonClass}
             >
@@ -779,15 +882,20 @@ const BulletinCompose = () => {
               )}
               Xem thử PDF
             </button>
-            {/* Button of the design that works from a later phase */}
+            {/* "và gửi mail" comes back when mail is sent (chosen 09/12/2026) */}
             <button
               type="button"
-              disabled
-              title="Làm ở giai đoạn 5"
-              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl bg-indigo-600 px-5 text-[13px] font-bold text-white opacity-50"
+              onClick={handlePublish}
+              disabled={!template || !draftId || isPublishing}
+              title={draftId ? undefined : "Nhập ít nhất một trường trước"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-[13px] font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send size={16} />
-              Ban hành và gửi mail
+              {isPublishing ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Send size={16} />
+              )}
+              {isPublishing ? "Đang ban hành…" : "Ban hành"}
             </button>
           </div>
         </div>
@@ -839,7 +947,10 @@ const BulletinCompose = () => {
             <form
               noValidate
               onSubmit={(e) => e.preventDefault()}
-              className="flex flex-col gap-4"
+              // No edits while publishing: the server publishes what was
+              // saved at the click
+              inert={isPublishing}
+              className={`flex flex-col gap-4 ${isPublishing ? "opacity-60" : ""}`}
             >
               {groupFieldsIntoSections(template).map((section) => (
                 <section

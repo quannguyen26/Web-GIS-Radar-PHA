@@ -110,6 +110,25 @@ export const placeAfter = (time, imageDatetime) => {
 // 07/12/2026; the author may change it, within the 30-minute rule)
 export const ISSUE_TIME_GAP_MINUTES = 15;
 
+// Issue time may differ from the click by at most this much, either way
+// (chosen 09/12/2026; same limit as backend bulletinPublishService)
+export const MAX_ISSUE_GAP_MINUTES = 20;
+
+// Minutes from now to the issue moment (negative = already passed).
+// issueDay: Date of the issue day; time "HH:mm". Both are Vietnam time
+// (UTC+7), counted the same way as the server, whatever the PC's zone.
+export const minutesToIssue = (issueDay, time) => {
+  const [hour, minute] = time.split(":").map(Number);
+  const issueAt = Date.UTC(
+    issueDay.getFullYear(),
+    issueDay.getMonth(),
+    issueDay.getDate(),
+    hour - 7,
+    minute,
+  );
+  return (issueAt - Date.now()) / 60000;
+};
+
 const pad = (n) => String(n).padStart(2, "0");
 
 // "HH:mm" some minutes after an image time ("YYYY-MM-DDTHH:mm"), moved up to
