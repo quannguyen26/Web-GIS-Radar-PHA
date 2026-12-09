@@ -30,13 +30,12 @@ const dayOf = (value) => {
   return isReal ? value : null;
 };
 
-// GET /api/bulletins/published?organizationId&organizationType&authorId
+// GET /api/bulletins/published?organizationId&organizationType
 //   &from=YYYY-MM-DD&to=YYYY-MM-DD&page=1   (public, step 5.4)
 export const listPublished = async (req, res) => {
   try {
     const q = req.query;
     const organizationId = positiveIntOf(q.organizationId);
-    const authorId = positiveIntOf(q.authorId);
     // Missing page = 1; a wrong one (0, "abc") is refused below
     const pageValue = positiveIntOf(q.page);
     const page = pageValue === undefined ? 1 : pageValue;
@@ -53,9 +52,6 @@ export const listPublished = async (req, res) => {
     ) {
       return res.status(400).json({ message: "Loại đơn vị không hợp lệ" });
     }
-    if (authorId === null) {
-      return res.status(400).json({ message: "Người soạn không hợp lệ" });
-    }
     if (from === null || to === null) {
       return res.status(400).json({ message: "Ngày không hợp lệ" });
     }
@@ -69,7 +65,7 @@ export const listPublished = async (req, res) => {
     }
 
     const result = await searchPublished(
-      { organizationId, organizationType, authorId, from, to },
+      { organizationId, organizationType, from, to },
       page,
     );
     return res.status(200).json(result);

@@ -7,6 +7,8 @@ import api from "../lib/api";
 import { removeLocalDraft } from "../lib/draftStorage";
 import { notify } from "../lib/notify";
 import { AUTHOR_ROLES } from "../lib/config/navItems";
+import PublishedBulletinList from "../components/bulletin/PublishedBulletinList";
+import PublishedBulletinFilters from "../components/bulletin/PublishedBulletinFilters";
 
 // "2026-11-29T01:20:00Z" → "08h20 · 29/11/2026" (browser time), as in the design
 const formatTime = (value) => {
@@ -32,6 +34,13 @@ const Bulletins = () => {
   const isAuthor = AUTHOR_ROLES.includes(user?.roleCode);
   // true: the drafts list replaces the published one (authors, 1024px+)
   const [showDrafts, setShowDrafts] = useState(false);
+  // Filters of the published list ("" = no filter), set beside the tabs
+  const [publishedFilters, setPublishedFilters] = useState({
+    organizationId: "",
+    organizationType: "",
+    from: "",
+    to: "",
+  });
 
   // Own drafts (authors only), with loading and error states
   const [drafts, setDrafts] = useState([]);
@@ -132,45 +141,51 @@ const Bulletins = () => {
           </>
         )}
       </div>
-      {/* Tabs as in the design; "drafts" for authors on 1024px+ only */}
-      <div
-        role="tablist"
-        aria-label="Loại danh sách"
-        className="mt-5 flex w-fit gap-1 rounded-xl bg-slate-200 p-1 dark:bg-slate-800"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!showDrafts}
-          onClick={() => setShowDrafts(false)}
-          className={tabClass(!showDrafts)}
+      {/* Tabs on the left, the published list's filters on the right (as
+          in the design); "drafts" tab for authors on 1024px+ only */}
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Loại danh sách"
+          className="flex w-fit gap-1 rounded-xl bg-slate-200 p-1 dark:bg-slate-800"
         >
-          Đã ban hành
-        </button>
-        {isAuthor && (
           <button
             type="button"
             role="tab"
-            aria-selected={showDrafts}
-            onClick={() => setShowDrafts(true)}
-            className={`hidden lg:block ${tabClass(showDrafts)}`}
+            aria-selected={!showDrafts}
+            onClick={() => setShowDrafts(false)}
+            className={tabClass(!showDrafts)}
           >
-            {draftsLabel}
+            Đã ban hành
           </button>
-        )}
+          {isAuthor && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showDrafts}
+              onClick={() => setShowDrafts(true)}
+              className={`hidden lg:block ${tabClass(showDrafts)}`}
+            >
+              {draftsLabel}
+            </button>
+          )}
+        </div>
+        <PublishedBulletinFilters
+          value={publishedFilters}
+          onChange={setPublishedFilters}
+          className={`flex-grow ${showDrafts ? "lg:hidden" : ""}`}
+        />
       </div>
 
-      {/* Published list: everyone, any screen width (data in phase 5).
+      {/* Published list: everyone, any screen width (step 5.5).
           Hidden on 1024px+ while the drafts list is open; below 1024px
           the drafts tab is hidden, so this list always shows */}
-      <section
-        aria-label="Bản tin đã ban hành"
-        className={`mt-5 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#1e293b] ${showDrafts ? "lg:hidden" : ""}`}
-      >
-        <p className="p-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
-          Chưa có bản tin đã ban hành.
-        </p>
-      </section>
+      <div className={showDrafts ? "lg:hidden" : ""}>
+        <PublishedBulletinList
+          filters={publishedFilters}
+          isLoggedIn={Boolean(user)}
+        />
+      </div>
 
       {/* Own drafts: authors on 1024px+ only, while the drafts button is on */}
       {isAuthor && showDrafts && (
@@ -227,7 +242,7 @@ const Bulletins = () => {
                     <tr
                       key={draft.id}
                       onClick={() => navigate(editPath)}
-                      className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                      className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/70"
                     >
                       <td className="border-b border-slate-100 px-4 py-3.5 font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">
                         <Link

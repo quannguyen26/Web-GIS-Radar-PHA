@@ -19,7 +19,7 @@ const vietnamMidnight = (day, plusDays = 0) => {
 
 /**
  * WHERE clause and parameters for the filters (all optional):
- * { organizationId, organizationType, authorId, from, to } where from/to are
+ * { organizationId, organizationType, from, to } where from/to are
  * issue days "YYYY-MM-DD" in Vietnam time, both included. Values are always
  * sent as $n parameters; only fixed text is joined into the SQL.
  */
@@ -34,7 +34,6 @@ const buildWhere = (filters) => {
   if (filters.organizationType) {
     add("o.organization_type = ?", filters.organizationType);
   }
-  if (filters.authorId) add("b.author_id = ?", filters.authorId);
   if (filters.from) add("b.issued_at >= ?", vietnamMidnight(filters.from));
   if (filters.to) add("b.issued_at < ?", vietnamMidnight(filters.to, 1));
   return { where: conditions.join(" AND "), params };
@@ -51,7 +50,6 @@ const toListItem = (row) => ({
   bulletinYear: row.bulletin_year,
   docSymbol: row.doc_symbol,
   title: row.title,
-  provinces: Array.isArray(row.provinces) ? row.provinces : [],
   issuedAt: row.issued_at,
   isManual: row.is_manual,
   organization: {
@@ -75,7 +73,6 @@ export const searchPublished = async (filters, page) => {
   const rows = await poolApp.query(
     `SELECT b.id, b.bulletin_number, b.bulletin_year, b.issued_at,
        b.is_manual, b.field_values->>'title' AS title,
-       b.field_values->'provinces' AS provinces,
        o.id AS organization_id, o.name AS organization_name,
        o.organization_type, o.doc_symbol,
        u.id AS author_id, u.full_name AS author_name
@@ -94,8 +91,8 @@ export const searchPublished = async (filters, page) => {
 };
 
 /**
- * Choices for the filter boxes: organizations and authors that have at least
- * one published bulletin (names only).
+ * Choices for the "Đơn vị" filter box: organizations that have at least one
+ * published bulletin.
  */
 export const listPublishedFilters = async () => {
   const organizations = await poolApp.query(
@@ -103,21 +100,11 @@ export const listPublishedFilters = async () => {
      FROM bulletins b JOIN organizations o ON o.id = b.organization_id
      WHERE b.status = 'PUBLISHED' ORDER BY o.name`,
   );
-  const authors = await poolApp.query(
-    `SELECT DISTINCT u.id, u.full_name, b.organization_id
-     FROM bulletins b JOIN users u ON u.id = b.author_id
-     WHERE b.status = 'PUBLISHED' ORDER BY u.full_name`,
-  );
   return {
     organizations: organizations.rows.map((r) => ({
       id: r.id,
       name: r.name,
       organizationType: r.organization_type,
-    })),
-    authors: authors.rows.map((r) => ({
-      id: r.id,
-      fullName: r.full_name,
-      organizationId: r.organization_id,
     })),
   };
 };

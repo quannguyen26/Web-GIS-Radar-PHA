@@ -28,6 +28,11 @@ import {
 import { fetchProductTimes } from "../lib/radarTimes";
 import { readLocalDraft, removeLocalDraft } from "../lib/draftStorage";
 import { notify } from "../lib/notify";
+import {
+  blobErrorMessage,
+  downloadFile,
+  fileNameOf,
+} from "../lib/fileDownload";
 import { useDraftAutosave } from "../lib/useDraftAutosave";
 import useSignatureImage from "../lib/useSignatureImage";
 import useApiImage from "../lib/useApiImage";
@@ -98,23 +103,6 @@ const filledKeys = (values) =>
       .filter((key) => !isEmpty(values[key]))
       .map((key) => [key, true]),
   );
-
-// Message of a failed file request: with responseType "blob" the server's
-// JSON error ({ message }) also arrives as a Blob
-const blobErrorMessage = async (error, fallback) => {
-  try {
-    const data = error.response?.data;
-    const json = data instanceof Blob ? JSON.parse(await data.text()) : data;
-    return json?.message || fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-// File name the server gives in Content-Disposition
-const fileNameOf = (res, fallback) =>
-  /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
-  fallback;
 
 // Fill the "Xem thử PDF" tab: a bar with the file name and a "Tải PDF" link
 // that saves under that name (the PDF viewer's own button would name the
@@ -235,16 +223,6 @@ const fetchDraftFile = async (id, kind, fallbackName) => {
     responseType: "blob",
   });
   return { blob: res.data, fileName: fileNameOf(res, fallbackName) };
-};
-
-// Save a file to the user's computer (a download)
-const downloadFile = ({ blob, fileName }) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 // Short inputs and system-filled boxes take half a row (two per row)
