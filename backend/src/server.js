@@ -12,6 +12,7 @@ import bulletinTemplateRoute from "./routes/bulletinTemplateRoute.js";
 import bulletinRoute from "./routes/bulletinRoute.js";
 import uploadRoute from "./routes/uploadRoute.js";
 import organizationRoute from "./routes/organizationRoute.js";
+import publishedBulletinRoute from "./routes/publishedBulletinRoute.js";
 import { protectedRoute } from "./middleware/authMiddleware.js";
 
 dotenv.config();
@@ -66,6 +67,8 @@ app.use("/api/auth/signin", signInLimiter);
 app.use("/api/auth/refresh", refreshLimiter);
 app.use("/api/auth", authRoute);
 app.use("/api/time", timeRoute);
+// Published bulletins: public, so mounted before the protected /api/bulletins
+app.use("/api/bulletins/published", publishedBulletinRoute);
 
 // Protected routes
 app.use("/api/users", protectedRoute, userRoute);

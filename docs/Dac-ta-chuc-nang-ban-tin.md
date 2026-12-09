@@ -46,8 +46,9 @@ Nguồn: README, hai mẫu bản tin docx, mã nguồn hiện tại và các câ
 | Email | Mỗi đơn vị một hộp Gmail riêng (mật khẩu ứng dụng); danh sách nhận cố định do Admin đơn vị sửa; chỉ đính kèm pdf |
 | Sau ban hành | Người soạn và Admin đơn vị của người soạn được sửa và gửi lại; phiên bản mới ghi tên người sửa; không xóa |
 | Mẫu | Cố định, nhưng thêm/sửa trường không phải viết lại giao diện |
-| Khách (chưa đăng nhập) | Xem được nội dung bản tin đã ban hành trên web, chỉ đọc; không tải được docx/pdf, không thấy ảnh chữ ký; không xem được bản nháp |
-| Tải docx/pdf | Chỉ người đã đăng nhập (file có ảnh chữ ký thật) |
+| Khách (chưa đăng nhập) | Xem danh sách bản tin đã ban hành và mở file PDF đã ban hành (có chữ ký); không tải docx; không xem được bản nháp (đổi 09/12/2026, trước đó khách xem nội dung trên web, không mở PDF, không thấy chữ ký) |
+| Xem bản tin đã ban hành | Mở file PDF đã ban hành, không có trang web riêng hiện nội dung (chốt 09/12/2026). PDF gắn `X-Robots-Tag: noindex` để máy tìm kiếm không lập chỉ mục. Ảnh chữ ký gốc (PNG của tài khoản) vẫn kín |
+| Tải docx | Chỉ người đã đăng nhập, mọi vai trò |
 | Giao diện mobile, máy tính bảng | Màn hình hẹp hơn 1024 px (điện thoại, máy tính bảng) tạm thời chỉ xem danh sách và nội dung bản tin đã ban hành; không có Tạo bản tin và Bản nháp của tôi. Soạn, ban hành, sửa và gửi lại chỉ trên màn từ 1024 px trở lên (đổi ngày 29/11/2026, trước đó chỉ nói mobile) |
 | Bố cục trang Bản tin | Dùng chung Sidebar và Header của app, không làm khung riêng như bản thiết kế. Ở trang Bản tin, Sidebar ẩn mục Tùy chọn; Header thay ô tìm kiếm bằng đường dẫn "Công cụ / Bản tin" và hiện họ tên, "chức danh · đơn vị" cạnh ô chữ tắt. Danh sách có 2 tab "Đã ban hành" và "Bản nháp của tôi (n)" như thiết kế (chốt 29/11/2026) |
 | Thông tin công khai | API công khai chỉ trả về tên người soạn và đơn vị, không trả về email, số điện thoại hay thông tin tài khoản khác |
@@ -70,7 +71,7 @@ Vai trò đang có trong bảng `roles`: `SYSTEM_ADMIN`, `ADMIN`, `USER`. Đơn 
 | Tải docx/pdf bản đã ban hành | Có | Có | Có |
 | Xem bản nháp | Không | Chỉ của mình | Chỉ của mình |
 
-Khách (chưa đăng nhập): chỉ xem nội dung bản tin đã ban hành trên web; không tải docx/pdf, không thấy ảnh chữ ký, không xem bản nháp.
+Khách (chưa đăng nhập): xem danh sách bản tin đã ban hành và mở PDF đã ban hành (có chữ ký); không tải docx, không xem bản nháp (đổi 09/12/2026).
 
 Chức danh (chốt 04/12/2026): "Soạn và ban hành bản tin" ở bảng trên còn đòi chức danh đúng loại
 đơn vị: Trạm ra đa cần `QTV`, Đài tỉnh cần `DBV`, áp dụng cho cả ADMIN và USER. Hiện quy tắc này
@@ -303,6 +304,7 @@ Phần cố định và phần lấy từ đơn vị:
    - Giờ phát tin phải cách lúc bấm Ban hành không quá 20 phút, sớm hay muộn đều vậy (chốt 09/12/2026). Quá thì từ chối: "Giờ phát tin phải cách giờ hiện tại không quá 20 phút, hãy kiểm tra lại Giờ ảnh và Giờ phát tin". Mục đích: bắt lỗi gõ nhầm ngày ở Giờ ảnh (tránh lấy số của năm khác) và giữ bản tin luôn mới. Muộn trong 20 phút vẫn ban hành, kèm cảnh báo "ban hành muộn".
    - Giao diện ban hành (chốt 09/12/2026): nút ghi "Ban hành" (thêm "và gửi mail" khi làm xong phần mail). Bấm thì trình duyệt kiểm tra trước: ô sai thì tô đỏ, cuộn tới ô đầu, không mở hộp; lệch quá 20 phút thì báo ngay. Hộp xác nhận chỉ ghi số lấy mới lúc bấm ("Bản tin sẽ mang số 1/2026."), muộn thì thêm một câu báo muộn. Đồng ý thì lưu nháp rồi ban hành; trong lúc chờ khóa form. Xong thì về trang Bản tin, báo "Đã ban hành bản tin số 1/2026". Xem và tải file của bản đã ban hành làm cùng trang Xem bản tin.
 6. **Xem bản tin** (bấm số bản tin trong danh sách): nội dung như văn bản thật, thông tin, lịch sử phiên bản; nút hiện theo quyền. Khách và mobile cũng dùng màn này (chỉ đọc).
+   - Đổi 09/12/2026 (bước 5.4): xem nội dung = mở PDF đã ban hành, không có trang web hiện nội dung. Còn phải chốt khi làm giao diện (5.5, 5.6): lịch sử phiên bản và nút Sửa và gửi lại đặt ở đâu (ví dụ trên dòng của danh sách).
    - Lịch sử phiên bản (chốt 08/12/2026): chỉ người đã đăng nhập thấy (mọi vai trò, mọi đơn vị). Khách không thấy, API công khai không trả lịch sử. Tùy chọn quyết khi làm giao diện: khách thấy một dòng "Đã sửa và gửi lại lúc …" nhưng không xem được nội dung cũ.
 7. Sau ban hành: tải docx/pdf, người soạn hoặc Admin đơn vị được **sửa và gửi lại** (giữ số, tạo phiên bản mới ghi tên người sửa, tiêu đề mail thêm "(gửi lại)").
    - Phạm vi sửa (chốt 07/12/2026): chỉ sửa nội dung; giờ phát tin và ngày ban hành {2}–{4} giữ nguyên như lúc ban hành. Sửa lúc nào cũng được, không có thời hạn. Sửa xong thì sinh lại docx/pdf, không giữ file của phiên bản cũ (lịch sử phiên bản chỉ giữ nội dung và tên người sửa).
@@ -373,8 +375,12 @@ File ảnh, docx, pdf lưu trên đĩa server; CSDL lưu đường dẫn.
 Tất cả đặt sau `protectedRoute` và kiểm tra vai trò, trừ phần đọc bản tin đã ban hành (bên dưới).
 
 - `/api/bulletins` (cần đăng nhập): tạo nháp, xem nháp, sửa nháp, xóa nháp, ban hành, sửa và gửi lại, gửi lại mail, nhập bản làm thủ công.
-- `/api/bulletins/published` (công khai, chỉ đọc): danh sách bản tin đã ban hành và xem chi tiết nội dung. Không trả về bản nháp, ảnh chữ ký hay file docx/pdf. Thông tin về người soạn chỉ gồm tên và đơn vị (đã chốt ở mục 2).
-- Tải docx/pdf bản đã ban hành: cần đăng nhập (đặt trong `/api/bulletins`).
+- `/api/bulletins/published` (công khai, chỉ đọc; bước 5.4, chốt 09/12/2026):
+  - `GET /`: danh sách, 20 bản mỗi trang, giờ phát tin mới nhất trước. Lọc (đều tùy chọn, ghép được với nhau): `organizationId`, `organizationType` (loại đơn vị = loại mẫu: `RADAR_STATION`, `PROVINCIAL_STATION`), `authorId`, `from`/`to` (khoảng ngày phát tin `YYYY-MM-DD` theo giờ Việt Nam, tính cả hai đầu), `page`. Trả `{ items, total, page, pageSize }`; mỗi dòng có số, năm, ký hiệu, tiêu đề, tỉnh, giờ phát tin, nhãn làm thủ công, đơn vị, người soạn (chỉ id và tên).
+  - `GET /filters`: đơn vị và người soạn đã có bản tin ban hành, cho các ô lọc.
+  - `GET /:id/pdf`: mở PDF đã ban hành, ai cũng mở được.
+  - `GET /:id/docx`: tải file Word, cần đăng nhập.
+  - Không trả bản nháp, email, số điện thoại hay thông tin tài khoản khác của người soạn. Không có API chi tiết nội dung, không có API ảnh ra đa công khai (xem bản tin = mở PDF).
 - `/api/bulletin-templates`: lấy mẫu và bản mô tả trường theo loại đơn vị; tải bộ làm thủ công.
 - `/api/uploads`: tải ảnh ra đa, ảnh chữ ký.
 - `/api/organizations`: cấu hình đơn vị (Gmail, người nhận, số khởi đầu).
