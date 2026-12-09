@@ -281,6 +281,8 @@ const BulletinCompose = () => {
   const [restoreOffer, setRestoreOffer] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  // Number the bulletin would get if issued now: { year, number }
+  const [expectedNumber, setExpectedNumber] = useState(null);
   // Image height while there is no image yet (then it is kept in the image's
   // value, saved with the draft)
   const [looseImageHeight, setLooseImageHeight] = useState(
@@ -602,9 +604,34 @@ const BulletinCompose = () => {
     !validateField(issueField, values) &&
     issueDayOf(values[issueField.key], values[afterRule.field]);
 
+  // Expected number for the issue day's year (numbers restart each year).
+  // Only a hint: the real number is given when the bulletin is issued.
+  const issueYear = issueDay ? issueDay.getFullYear() : null;
+  useEffect(() => {
+    if (!issueYear) return;
+    let isCancelled = false;
+    api
+      .get("/bulletins/next-number", { params: { year: issueYear } })
+      .then((res) => {
+        if (!isCancelled) {
+          setExpectedNumber({ year: res.data.year, number: res.data.nextNumber });
+        }
+      })
+      .catch((error) => console.error("Lỗi khi lấy số dự kiến", error));
+    return () => {
+      isCancelled = true;
+    };
+  }, [issueYear]);
+  // Shown only when it belongs to the year on screen
+  const shownNumber =
+    expectedNumber && expectedNumber.year === issueYear
+      ? expectedNumber.number
+      : null;
+
   // What each system-filled field shows, by its "autoFill" source
   const autoTexts = {
-    "issue.number": "Cấp khi ban hành",
+    "issue.number":
+      shownNumber !== null ? `${shownNumber} (dự kiến)` : "Cấp khi ban hành",
     "issue.date": issueDay
       ? `Tự điền: ${formatDate(issueDay)}`
       : "Theo giờ ảnh",
@@ -840,7 +867,8 @@ const BulletinCompose = () => {
                 texts={buildPlaceholderTexts(template, values, {
                   issueDay: issueDay || null,
                   userFullName: user?.fullName,
-                  bulletinNumber: null, // given when issued (steps 5.1, 5.2)
+                  // Expected number; the draft's Word/PDF keep "…" (09/12/2026)
+                  bulletinNumber: shownNumber,
                 })}
                 signatureUrl={signatureUrl}
                 signatureText={
