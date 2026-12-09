@@ -19,6 +19,11 @@ import {
   toBulletinDTO,
   updateMyDraft,
 } from "../services/bulletinService.js";
+import {
+  previewBulletinNumber,
+  publishDraft,
+  PublishError,
+} from "../services/bulletinPublishService.js";
 
 const isPositiveInteger = (value) => {
   const n = Number(value);
@@ -223,6 +228,72 @@ export const previewBulletinPdf = async (req, res) => {
       return res.status(status).json({ message });
     }
     console.error("Lỗi khi gọi previewBulletinPdf", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// GET /api/bulletins/next-number?year=2026  Number the caller's organization
+// would give next in that year (form shows "300 (dự kiến)")
+export const getNextBulletinNumber = async (req, res) => {
+  try {
+    const year = Number(req.query.year);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return res.status(400).json({ message: "Năm không hợp lệ" });
+    }
+    const next = await previewBulletinNumber(req.user.organizationId, year);
+    if (next === null) {
+      return res.status(404).json({ message: "Không tìm thấy đơn vị" });
+    }
+    return res.status(200).json({ year, nextNumber: next });
+  } catch (error) {
+    console.error("Lỗi khi gọi getNextBulletinNumber", error);
+    return res.status(500).json({ message: "Lỗi hệ thống" });
+  }
+};
+
+// When publishing, a failed PDF conversion cancels the publish (chosen
+// 08/12/2026): the bulletin stays a draft and can be published again
+const PUBLISH_PDF_ERRORS = {
+  TIMEOUT: [504, "Chưa ban hành được: chuyển sang PDF quá lâu, hãy bấm Ban hành lại"],
+  NOT_INSTALLED: [503, "Chưa ban hành được: máy chủ chưa chuyển được sang PDF"],
+  FAILED: [502, "Chưa ban hành được: không chuyển được sang PDF, hãy thử lại"],
+};
+
+// POST /api/bulletins/:id/publish  Publish one of the caller's own drafts.
+// 200 { ...bulletin, warning }: warning is set when the issue time had
+// already passed (still published). 400 with { errors } when the content is
+// incomplete; someone else's draft (or one already published) gets 404.
+export const publishBulletin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ message: "id không hợp lệ" });
+    }
+    const { bulletin, isLate } = await publishDraft(Number(id), req.user.id);
+    return res.status(200).json({
+      ...toBulletinDTO(bulletin),
+      warning: isLate ? "Bản tin được ban hành sau giờ phát tin đã chọn" : null,
+    });
+  } catch (error) {
+    if (error instanceof PublishError) {
+      return res
+        .status(error.status)
+        .json({ message: error.message, ...error.details });
+    }
+    if (error instanceof PdfConversionError) {
+      console.error("Lỗi khi chuyển bản tin sang PDF lúc ban hành", error.message);
+      const [status, message] = PUBLISH_PDF_ERRORS[error.code];
+      return res.status(status).json({ message });
+    }
+    // Unique violation: should not happen thanks to the lock, but never
+    // give two bulletins one number
+    if (error.code === "23505") {
+      console.error("Trùng số khi ban hành bản tin", error.detail);
+      return res
+        .status(409)
+        .json({ message: "Số bản tin vừa bị trùng, hãy bấm Ban hành lại" });
+    }
+    console.error("Lỗi khi gọi publishBulletin", error);
     return res.status(500).json({ message: "Lỗi hệ thống" });
   }
 };

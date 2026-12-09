@@ -299,6 +299,8 @@ Phần cố định và phần lấy từ đơn vị:
 5. **Ban hành**: kiểm tra ràng buộc, cấp số, chốt giờ phát, sinh docx và pdf, lưu trữ, gửi mail.
    - Backend kiểm tra lại mọi ràng buộc giống form, kể cả cách tính ngày qua nửa đêm và giới hạn 30 phút. Nếu lúc bấm Ban hành đã muộn hơn giờ phát tin đã chọn thì chỉ cảnh báo, vẫn cho ban hành (chốt 01/12/2026).
    - Số dự kiến trên form do API trả về: chưa ban hành bản nào trong năm thì là số khởi đầu, đã có thì là số lớn nhất + 1. Hộp xác nhận Ban hành hiện số chính thức, vì người khác có thể ban hành trước. Năm để reset số tính theo ngày ban hành (ngày của giờ phát tin) (chốt 01/12/2026).
+   - Không có pdf thì không ban hành (chốt 08/12/2026, bước 5.2): docx và pdf được sinh trong cùng giao dịch cấp số (dòng đơn vị bị khóa trong lúc chuyển pdf, thường vài giây, tối đa 60 giây). Chuyển pdf lỗi thì hủy cả giao dịch: bản tin vẫn là nháp, số chưa bị dùng, file vừa ghi bị xóa, người soạn bấm Ban hành lại. Vì vậy mọi bản đã ban hành đều có đủ docx và pdf, mail luôn có file đính kèm. Mail được gửi sau khi giao dịch đã xong.
+   - Giờ phát tin phải cách lúc bấm Ban hành không quá 20 phút, sớm hay muộn đều vậy (chốt 09/12/2026). Quá thì từ chối: "Giờ phát tin phải cách giờ hiện tại không quá 20 phút, hãy kiểm tra lại Giờ ảnh và Giờ phát tin". Mục đích: bắt lỗi gõ nhầm ngày ở Giờ ảnh (tránh lấy số của năm khác) và giữ bản tin luôn mới. Muộn trong 20 phút vẫn ban hành, kèm cảnh báo "ban hành muộn".
 6. **Xem bản tin** (bấm số bản tin trong danh sách): nội dung như văn bản thật, thông tin, lịch sử phiên bản; nút hiện theo quyền. Khách và mobile cũng dùng màn này (chỉ đọc).
    - Lịch sử phiên bản (chốt 08/12/2026): chỉ người đã đăng nhập thấy (mọi vai trò, mọi đơn vị). Khách không thấy, API công khai không trả lịch sử. Tùy chọn quyết khi làm giao diện: khách thấy một dòng "Đã sửa và gửi lại lúc …" nhưng không xem được nội dung cũ.
 7. Sau ban hành: tải docx/pdf, người soạn hoặc Admin đơn vị được **sửa và gửi lại** (giữ số, tạo phiên bản mới ghi tên người sửa, tiêu đề mail thêm "(gửi lại)").
@@ -328,7 +330,7 @@ Phần cố định và phần lấy từ đơn vị:
 | Phần bị lỗi | Xử lý |
 |---|---|
 | Gửi Gmail | Bản tin vẫn ban hành, ghi trạng thái "gửi mail thất bại", có nút gửi lại; user tải pdf tự gửi |
-| Chuyển pdf | Cho tải docx để tự xuất pdf bằng Word |
+| Chuyển pdf | Không ban hành được (hủy giao dịch, giữ nháp, chưa dùng số); thử lại sau. Lỗi kéo dài thì làm thủ công như "Lỗi hoàn toàn" (tải docx nháp, xuất pdf bằng Word, gửi Gmail, sau nhập bổ sung) (đổi 08/12/2026) |
 | GeoServer, bản đồ | Vẫn dán hoặc tải ảnh |
 | Mất mạng lúc soạn | Giữ tạm trên trình duyệt, có mạng lại thì lưu tiếp |
 

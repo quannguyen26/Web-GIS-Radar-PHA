@@ -167,7 +167,7 @@ export const buildBulletinDocx = async (bulletin, template) => {
   );
 
   const data = buildDocxTexts(fields, values, {
-    bulletinNumber: bulletin.number ?? null, // given when issued (step 5.2)
+    bulletinNumber: bulletin.bulletin_number ?? null, // given when published
     authorName: context?.full_name,
     docSymbol: context?.doc_symbol,
     placeName: context?.place_name,

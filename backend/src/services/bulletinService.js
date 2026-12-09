@@ -64,10 +64,14 @@ export const deleteUnusedImages = async (authorId, fileNames) => {
 };
 
 // Columns read back for a bulletin (fixed text, never user input)
-const BULLETIN_COLUMNS = `id, template_id, organization_id, author_id, status,
-  field_values, created_at, updated_at`;
+export const BULLETIN_COLUMNS = `id, template_id, organization_id, author_id,
+  status, field_values, created_at, updated_at, bulletin_number,
+  bulletin_year, issued_at, published_at, is_manual, docx_path, pdf_path`;
 
-/** Turn a bulletins row (snake_case) into the object sent to the client. */
+/**
+ * Turn a bulletins row (snake_case) into the object sent to the client.
+ * docx_path / pdf_path stay on the server (files are sent by their routes).
+ */
 export const toBulletinDTO = (row) => ({
   id: row.id,
   templateId: row.template_id,
@@ -77,6 +81,11 @@ export const toBulletinDTO = (row) => ({
   fieldValues: row.field_values,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
+  bulletinNumber: row.bulletin_number,
+  bulletinYear: row.bulletin_year,
+  issuedAt: row.issued_at,
+  publishedAt: row.published_at,
+  isManual: row.is_manual,
 });
 
 /** Insert a new draft and return the saved row. */
