@@ -6,7 +6,7 @@
 --
 -- RULE: whenever a new table/column/constraint is added (in a numbered file
 -- 001, 002, ...), the same change is ALSO written here, so this file always
--- matches the latest structure. Last synced with: 005 (2026-12-08).
+-- matches the latest structure. Last synced with: 006 (2026-12-09).
 --
 -- Which file to run?
 --   * Brand-new empty database  -> run ONLY this file (it already contains
@@ -78,16 +78,23 @@ CREATE TABLE organizations (
   doc_symbol             varchar(20),
   -- Place name written before the date, e.g. "Pha Đin, ngày ..."
   place_name             varchar(100),
-  -- First bulletin number of each year (set by the organization's Admin)
+  -- Number of the first bulletin of bulletin_start_year (set by the
+  -- organization's Admin); every other year starts at 1 (006)
   bulletin_start_number  integer      NOT NULL DEFAULT 1
     CONSTRAINT chk_organizations_bulletin_start_number
     CHECK (bulletin_start_number >= 1),
+  bulletin_start_year    smallint
+    CONSTRAINT chk_organizations_bulletin_start_year
+    CHECK (bulletin_start_year BETWEEN 2000 AND 2100),
   -- Gmail account used to send bulletins
   gmail_address          varchar(255),
   -- Gmail app password, ENCRYPTED by the backend (never plain text)
   gmail_app_password_enc text,
   -- Fixed list of recipient email addresses
-  email_recipients       text[]       NOT NULL DEFAULT '{}'
+  email_recipients       text[]       NOT NULL DEFAULT '{}',
+  -- A start number other than 1 must name its year (006)
+  CONSTRAINT chk_organizations_bulletin_start_pair
+    CHECK (bulletin_start_year IS NOT NULL OR bulletin_start_number = 1)
 );
 
 -- ===== users ================================================================

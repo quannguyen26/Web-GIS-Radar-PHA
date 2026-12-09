@@ -325,6 +325,7 @@ Phần cố định và phần lấy từ đơn vị:
 2. User điền mẫu trong Word, xuất pdf, gửi từ hộp Gmail đơn vị.
 3. Số kế tiếp lấy từ tiêu đề mail gần nhất trong mục "Đã gửi", cộng 1.
 4. Khi server chạy lại, dùng **Nhập bản tin làm thủ công**: tải file đã ban hành lên, khai số, giờ phát và các trường chính. Bản tin được lưu là đã ban hành với nhãn "làm thủ công", không gửi mail lại, bộ đếm được đẩy lên, số trùng bị báo lỗi. Bản nhập bổ sung không sửa và gửi lại được.
+   Nhập thủ công nhận mọi số còn trống trong năm, kể cả số nhỏ hơn số lớn nhất, để điền bù sau khi Admin nhảy số (ví dụ đã nhảy 512 → 520 thì sau đó nhập bù 513–519); số đã dùng thì báo trùng (chốt 09/12/2026).
 
 **Lỗi một phần**
 
@@ -357,6 +358,12 @@ Các cột giờ kiểu `timestamp` (không múi giờ) lưu giờ UTC; backend 
   có khóa dòng đơn vị; `UNIQUE (organization_id, bulletin_year, bulletin_number)` chặn trùng. Bản nhập bổ sung
   tự đẩy số lên. Cột ban hành nằm trong `bulletins`; lịch sử ở `bulletin_versions` (v1 = ban hành, v2+ = mỗi lần
   sửa và gửi lại, kèm người sửa).
+  Số khởi đầu gắn với một năm (chốt 09/12/2026, bước 5.3, `backend/sql/006_bulletin_start_year.sql`):
+  `organizations.bulletin_start_year` + `bulletin_start_number`. Số kế tiếp = số lớn hơn trong (số lớn nhất của năm + 1) và số
+  khởi đầu nếu đúng năm đó; các năm khác khởi đầu là 1 (ví dụ đặt 914 cho 2026 thì bản đầu 2027 vẫn là 1). Năm đã
+  có bản tin thì chỉ được nhảy lên: số khởi đầu phải lớn hơn số lớn nhất + 1, không thì 409; các số bị nhảy qua bỏ
+  trống vĩnh viễn. Bản làm tay khi server lỗi thì nhập bằng chức năng ở giai đoạn 7, không dùng cách nhảy số. Người đặt: ADMIN trong đơn vị mình, SYSTEM_ADMIN mọi đơn vị. API
+  `GET/PUT /api/organizations/:id/bulletin-start` (`{ year, startNumber }`, số từ 1 đến 99999); giao diện ở bước 6.4.
 - Nhật ký gửi mail: thời điểm, người nhận, kết quả.
 
 File ảnh, docx, pdf lưu trên đĩa server; CSDL lưu đường dẫn.

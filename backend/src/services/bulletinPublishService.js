@@ -24,17 +24,24 @@ export class PublishError extends Error {
   }
 }
 
+// Lowest number a year may give: the organization's start number in its
+// own year (bulletin_start_year, step 5.3), 1 in every other year. It may
+// be above numbers already given, to jump ahead (chosen 09/12/2026).
+const START_NUMBER_SQL = `CASE WHEN bulletin_start_year = $2
+  THEN bulletin_start_number ELSE 1 END`;
+
 /**
- * Next bulletin number of an organization for a year (spec, step 5.1):
- * largest number given that year + 1, or the organization's start number
- * when the year has none yet. client: a pool client inside a transaction.
+ * Next bulletin number of an organization for a year (steps 5.1, 5.3):
+ * the larger of (largest number given that year + 1) and the year's start
+ * number. client: a pool client inside a transaction.
  */
 export const nextBulletinNumber = async (client, organizationId, year) => {
   // Lock the organization row until COMMIT/ROLLBACK: a second publish of
   // the same organization waits here until the first one has finished
   const org = await client.query(
-    `SELECT bulletin_start_number FROM organizations WHERE id = $1 FOR UPDATE`,
-    [organizationId],
+    `SELECT ${START_NUMBER_SQL} AS start FROM organizations
+     WHERE id = $1 FOR UPDATE`,
+    [organizationId, year],
   );
   if (org.rowCount === 0) return null;
 
@@ -44,7 +51,7 @@ export const nextBulletinNumber = async (client, organizationId, year) => {
     [organizationId, year],
   );
   const max = last.rows[0].max;
-  return max === null ? org.rows[0].bulletin_start_number : max + 1;
+  return Math.max(max === null ? 1 : max + 1, org.rows[0].start);
 };
 
 // Vietnam time is UTC+7 all year (no daylight saving)
@@ -77,10 +84,10 @@ export const issueMomentOf = (issueTime, imageTime) => {
  */
 export const previewBulletinNumber = async (organizationId, year) => {
   const result = await poolApp.query(
-    `SELECT COALESCE(
-       (SELECT MAX(bulletin_number) + 1 FROM bulletins
-        WHERE organization_id = $1 AND bulletin_year = $2),
-       bulletin_start_number) AS next
+    `SELECT GREATEST(
+       COALESCE((SELECT MAX(bulletin_number) + 1 FROM bulletins
+                 WHERE organization_id = $1 AND bulletin_year = $2), 1),
+       ${START_NUMBER_SQL}) AS next
      FROM organizations WHERE id = $1`,
     [organizationId, year],
   );
